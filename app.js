@@ -326,10 +326,10 @@ function calView(s,tab,r){if(tab!=='month'&&tab!=='upcoming'&&tab!=='past')tab='
 
 /* weekly */
 var DAYS5=['Monday','Tuesday','Wednesday','Thursday','Friday'];
-function weekView(s,wk){var w=monday(wk||UI.wk||today());UI.wk=w;saveUI();var a=docs('weekly').filter(function(d){return d.f.weekOf===w;});
+function weekView(s,wk){var w=monday(wk||UI.wk||today());UI.wk=w;saveUI();if(wkres().length)setTimeout(function(){rlLoad(false);},0);var a=docs('weekly').filter(function(d){return d.f.weekOf===w;});
  var fri=addDays(w,4),h='<div class="bar"><div class="wnav"><button data-wk="-7" aria-label="Previous week">‹</button><b>Week of '+fmtMD(w)+' – '+fmtMD(fri)+'</b><button data-wk="7" aria-label="Next week">›</button>'+(w!==monday()?'<button class="today" data-wk="0">This week</button>':'')+'</div></div>';
  DAYS5.forEach(function(dn,i){var d=a.filter(function(x){return x.f.day===dn;})[0],dt=addDays(w,i),f=d?d.f:{};
-  h+='<div class="row'+(dt===today()?' now':'')+'" '+(d?'data-edit="'+d.id+'"':'data-new="weekly" data-preset="'+esc(JSON.stringify({weekOf:w,day:dn}))+'"')+' role="button" tabindex="0"><i class="dot"></i><span class="rt"><b>'+dn+(f.theme?'<span class="tag">'+esc(f.theme)+'</span>':'')+'</b><small>'+esc(d?(first(f.plan,110)||'—'):'Tap to plan this day')+'</small></span><span class="side">'+fmtMD(dt)+'</span><span class="chev">›</span></div>';});
+  h+='<div class="row'+(dt===today()?' now':'')+'" '+(d?'data-edit="'+d.id+'"':'data-new="weekly" data-preset="'+esc(JSON.stringify({weekOf:w,day:dn}))+'"')+' role="button" tabindex="0"><i class="dot"></i><span class="rt"><b>'+dn+(f.theme?'<span class="tag">'+esc(f.theme)+'</span>':'')+'</b><small>'+esc(d?(first(f.plan,110)||'—'):'Tap to plan this day')+'</small>'+wkChips(dt)+'</span><span class="side">'+fmtMD(dt)+'</span><span class="chev">›</span></div>';});
  return h;}
 
 /* schedule */
@@ -446,7 +446,7 @@ function rlLoad(force){if(!K||locked)return Promise.resolve();if(RL.loading)retu
  RL.loading=api('rlList',[]).then(function(r){RL.loading=null;if(!r||!r.files)throw 'empty';RL.data=r;RL.at=Date.now();RL.err='';RL.thBad={};
    try{localStorage.setItem(LSRL,JSON.stringify(r));}catch(e){}rlRerender();})
  .catch(function(e){RL.loading=null;RL.err=String(e||'offline');RL.at=Date.now();console.warn('rlList',e);rlRerender();});return RL.loading;}
-function rlRerender(){if(route().sec!=='lib')return;if($('#sheet.on'))return;var a=document.activeElement;if(a&&a.id==='libq'){libRefreshList();return;}render();}
+function rlRerender(){if(route().sec==='weekly'&&!$('#sheet.on')&&wkres().length){render();return;}if(route().sec!=='lib')return;if($('#sheet.on'))return;var a=document.activeElement;if(a&&a.id==='libq'){libRefreshList();return;}render();}
 function rlRoot(){return RL.data?RL.data.root:'';}
 function rlFolders(){var m={};((RL.data&&RL.data.folders)||[]).forEach(function(f){m[f.id]=f;});return m;}
 function rlKids(){var k={};((RL.data&&RL.data.folders)||[]).forEach(function(f){(k[f.p]=k[f.p]||[]).push(f);});
@@ -538,7 +538,7 @@ function rlSideHtml(){var all=rlItems(),k=rlKids(),root=rlRoot(),c=UI.rlCol||'';
  if(!UI.rlOpen2){UI.rlOpen2={};rlReveal(c);}
  var open2=UI.rlOpen2,cur=c&&c!=='fav'&&c!=='unsorted'?rlPath(c).map(function(p){return p.id;}):[];
  function branch(pid,depth){(k[pid]||[]).forEach(function(f){var kids=(k[f.id]||[]).length,isOpen=kids&&!!open2[f.id],on=c===f.id,inn=!on&&!isOpen&&cur.indexOf(f.id)>=0,nm=rlNice(f.n);
-   h+='<div class="rln'+(on?' on':'')+(inn?' in':'')+'" style="--dep:'+depth+'" data-rlnode="'+f.id+'">'+(kids?'<button class="rltw'+(isOpen?' open':'')+'" data-rltw="'+f.id+'" aria-expanded="'+(isOpen?'true':'false')+'" aria-label="'+(isOpen?'Hide':'Show')+' folders inside '+esc(nm)+'">'+ic('chev')+'</button>':'<i class="rltw0"></i>')+
+   h+='<div class="rln'+(on?' on':'')+(inn?' in':'')+'" style="--dep:'+depth+'" data-rlnode="'+f.id+'" data-rldrop="'+f.id+'">'+(kids?'<button class="rltw'+(isOpen?' open':'')+'" data-rltw="'+f.id+'" aria-expanded="'+(isOpen?'true':'false')+'" aria-label="'+(isOpen?'Hide':'Show')+' folders inside '+esc(nm)+'">'+ic('chev')+'</button>':'<i class="rltw0"></i>')+
     '<button class="rlnb" data-rlcol="'+f.id+'" title="'+esc(nm)+'"'+(on?' aria-current="true"':'')+'><span class="rlfi">'+rlEmoji(f.n,depth)+'</span><span class="rlnm">'+esc(nm)+'</span><span class="rlct">'+(cnt[f.id]||0)+'</span></button></div>';
    if(isOpen)branch(f.id,depth+1);});}
  if(root)branch(root,0);else h+='<div class="rlnone">'+(RL.err?'Couldn’t reach Google Drive':'Loading collections…')+'</div>';
@@ -556,7 +556,7 @@ function libRows(){var c=UI.rlCol||'',F=rlFolders(),a=rlFiltered(),scope=rlScope
  else h+='<b>'+esc(rlScopeName())+'</b>';
  h+='<span class="rln2">'+a.length+(a.length===1?' item':' items')+'</span></div>';
  var kids=c&&F[c]?(rlKids()[c]||[]):[];
- if(kids.length)h+='<div class="rlsub">'+kids.map(function(f){return '<button class="rlsubc" data-rlcol="'+f.id+'">'+ic('folder')+'<span>'+esc(rlNice(f.n))+'</span></button>';}).join('')+'</div>';
+ if(kids.length)h+='<div class="rlsub">'+kids.map(function(f){return '<button class="rlsubc" data-rlcol="'+f.id+'" data-rldrop="'+f.id+'">'+ic('folder')+'<span>'+esc(rlNice(f.n))+'</span></button>';}).join('')+'</div>';
  var types={},dupN=0;scope.forEach(function(i){types[i.g]=(types[i.g]||0)+1;if(i.dup)dupN++;});var tl=RLT_ORDER.filter(function(g){return types[g];});
  if(tl.length>1||ty||dupN)h+='<div class="chips rltypes"><button class="chip'+(!ty?' on':'')+'" data-rltype="">All types</button>'+tl.map(function(g){return '<button class="chip'+(ty===g?' on':'')+'" data-rltype="'+g+'" style="--tc:'+RLT[g].c+';--td:'+RLT[g].d+'"><i class="tdot"></i>'+esc(RLT[g].l)+' · '+types[g]+'</button>';}).join('')+
   (dupN||ty==='dup'?'<button class="chip rldupchip'+(ty==='dup'?' on':'')+'" data-rltype="dup" title="Items that look like the same file twice"><i class="tdot"></i>Duplicates · '+dupN+'</button>':'')+'<button class="chip'+(UI.libFav?' on':'')+'" data-libfav="1" aria-pressed="'+(UI.libFav?'true':'false')+'">★ Favorites first</button></div>';
@@ -566,7 +566,7 @@ function libRows(){var c=UI.rlCol||'',F=rlFolders(),a=rlFiltered(),scope=rlScope
  if(!a.length){var q=UI.libQ||'';
   return h+(ty==='dup'?emptyHtml('No duplicates here','Nothing in this collection looks like the same file twice.'):q||ty?emptyHtml('Nothing matches','Try another word, or tap “All types”.'):c==='fav'?emptyHtml('No favorites yet','Tap the ☆ on any card to keep it here.'):
    emptyHtml('This collection is empty','Tap “Upload files”, or drop files into this folder in Google Drive — they show up here on their own.'));}
- var v=UI.rlView||'cards',lim=UI.rlMore||90,more=a.length>lim;a=a.slice(0,lim);
+ h+=rlSelBar();var v=UI.rlView||'cards',lim=UI.rlMore||90,more=a.length>lim;a=a.slice(0,lim);
  h+='<div class="rlgrid '+v+'">'+a.map(function(i){return rlCard(i,v);}).join('')+'</div>';
  if(more)h+='<div class="rlmore"><button class="ghost" data-rlmore="1">Show more</button></div>';
  h+='<p class="hint rlnote">Files you put in the “📚 Resource Library” folder in Google Drive (and its folders) show up here automatically.</p>';
@@ -579,11 +579,11 @@ function rlCover(i,v){
  return '<span class="rlsite">'+(i.host?'<img alt="" src="https://www.google.com/s2/favicons?domain='+encodeURIComponent(i.host)+'&amp;sz=128" onerror="this.remove()">':'')+'<b>'+esc((i.host||i.title||'?').charAt(0).toUpperCase())+'</b><small>'+esc(i.host||'')+'</small></span>';}
 function rlCard(i,v){var t=RLT[i.g],col=rlColOf(i)?rlColName(i.col):(i.cat||''),star='<button class="rlstar'+(i.fav?' on':'')+'" data-rlstar="'+esc(i.key)+'" aria-label="'+(i.fav?'Remove from favorites':'Add to favorites')+'" aria-pressed="'+i.fav+'">'+ic('star')+'</button>';
  var badge='<span class="rlbadge" style="--tc:'+t.c+';--td:'+t.d+'">'+esc(i.badge)+'</span>'+(i.dup?'<span class="rldup" title="Looks like the same file is in your library more than once">Duplicate</span>':'');
- var del='<button class="rldelb" data-rldel="'+esc(i.key)+'" aria-label="Delete '+esc(i.title)+'" title="Delete">'+ic('trash')+'</button>';
+ var del='<button class="rldelb" data-rldel="'+esc(i.key)+'" aria-label="Delete '+esc(i.title)+'" title="Delete">'+ic('trash')+'</button>'+'<button class="rlmenub" data-rlmenu="'+esc(i.key)+'" aria-label="More for '+esc(i.title)+'" aria-haspopup="menu" aria-expanded="false" title="Use this week, move, print…"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>',sel=RL.sel[i.key]?' sel':'',selm=RL.sel[i.key]?'<span class="rlselm" aria-hidden="true">'+ic('check',3)+'</span>':'';
  var tags=(i.tags||[]).slice(0,4).map(function(x){return '<span class="rltag">#'+esc(x)+'</span>';}).join('');
  var meta=[col,i.k==='l'?i.host:(i.size?libSize(i.size):'')].filter(Boolean);
- if(v==='list')return '<div class="rlc rlrow" data-rlopen="'+esc(i.key)+'" role="button" tabindex="0"><span class="rlcv">'+rlCover(i,v)+'</span><span class="rlb"><b class="rlt">'+esc(i.title)+'</b><span class="rlm">'+badge+meta.map(function(m){return '<span>'+esc(m)+'</span>';}).join('<i>·</i>')+'</span>'+(tags?'<span class="rltags">'+tags+'</span>':'')+'</span>'+star+del+'</div>';
- return '<div class="rlc" data-rlopen="'+esc(i.key)+'" role="button" tabindex="0" style="--tc:'+t.c+';--td:'+t.d+'"><span class="rlcv">'+rlCover(i,v)+star+del+'</span><span class="rlb"><b class="rlt">'+esc(i.title)+'</b>'+
+ if(v==='list')return '<div class="rlc rlrow'+sel+'" draggable="true" data-rlopen="'+esc(i.key)+'" role="button" tabindex="0"'+(sel?' aria-selected="true"':'')+'><span class="rlcv">'+rlCover(i,v)+selm+'</span><span class="rlb"><b class="rlt">'+esc(i.title)+'</b><span class="rlm">'+badge+meta.map(function(m){return '<span>'+esc(m)+'</span>';}).join('<i>·</i>')+'</span>'+(tags?'<span class="rltags">'+tags+'</span>':'')+'</span>'+star+del+'</div>';
+ return '<div class="rlc'+sel+'" draggable="true" data-rlopen="'+esc(i.key)+'" role="button" tabindex="0"'+(sel?' aria-selected="true"':'')+' style="--tc:'+t.c+';--td:'+t.d+'"><span class="rlcv">'+rlCover(i,v)+star+del+selm+'</span><span class="rlb"><b class="rlt">'+esc(i.title)+'</b>'+
   (v==='mood'?'':(i.notes?'<span class="rlx">'+esc(first(i.notes,90))+'</span>':''))+(tags&&v!=='mood'?'<span class="rltags">'+tags+'</span>':'')+
   '<span class="rlm">'+badge+(meta.length?'<span class="rlmc">'+esc(meta.join(' · '))+'</span>':'')+'</span></span></div>';}
 function libRefreshList(){var el=$('#liblist');if(el){el.innerHTML=libRows();libThumbs();}}
@@ -633,7 +633,7 @@ function rlOpen(key){var i=rlFind(key);if(!i){toast('That item was removed');ret
  var tags=(i.tags||[]).map(function(x){return '<span class="rltag">#'+esc(x)+'</span>';}).join('');
  if(i.yt)big='<div class="rlyt" data-ytv="'+esc(i.yt)+'"><iframe src="'+ytEmbed(i.yt)+'" title="'+esc(i.title)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
  var body='<div class="rlprev'+(i.yt?' ytp':i.g==='img'||i.g==='video'?' pic':'')+'" style="--tc:'+t.c+'">'+big+'</div>'+info+(tags?'<div class="rltags">'+tags+'</div>':'')+(i.notes?'<p class="rlnotes">'+esc(i.notes)+'</p>':'');
- var foot='<button class="btn rlib" data-rledit="'+esc(i.key)+'" aria-label="Edit">'+ic('pen')+'<span class="bl">Edit</span></button><button class="rlstar big'+(i.fav?' on':'')+'" data-rlstar="'+esc(i.key)+'" aria-label="'+(i.fav?'Remove from favorites':'Add to favorites')+'">'+ic('star')+'</button><span class="grow"></span>';
+ var foot='<button class="btn rlib" data-rledit="'+esc(i.key)+'" aria-label="Edit">'+ic('pen')+'<span class="bl">Edit</span></button><button class="rlstar big'+(i.fav?' on':'')+'" data-rlstar="'+esc(i.key)+'" aria-label="'+(i.fav?'Remove from favorites':'Add to favorites')+'">'+ic('star')+'</button><button class="btn rlib rlwk" data-rlweek="'+esc(i.key)+'" aria-label="Use this week">'+ic('cal')+'<span class="bl">'+(window.innerWidth<700?'This week':'Use this week')+'</span></button><button class="btn rlib" data-rlmove="'+esc(i.key)+'" aria-label="Move to another collection">'+ic('folder')+'<span class="bl">Move</span></button>'+(rlPrintable(i)?'<button class="btn rlib" data-rlprint="'+esc(i.key)+'" aria-label="Print">'+ic('print')+'<span class="bl">Print</span></button>':'')+'<span class="grow"></span>';
  if(i.k==='d'){foot+=(i.size&&i.size<=RL_DLMAX||/google-apps/.test(i.mime)?'<button class="btn rlib" data-rldl="'+i.id+'" aria-label="Download">'+ic('dl')+'<span class="bl">Download</span></button>':'')+'<a class="btn pri" href="'+esc(i.v||('https://drive.google.com/file/d/'+i.id+'/view'))+'" target="_blank" rel="noopener">Open in Drive</a>';}
  else if(i.yt)foot+='<a class="btn pri" href="https://www.youtube.com/watch?v='+esc(i.yt)+'" target="_blank" rel="noopener">Open on YouTube</a>';
  else foot+='<a class="btn pri" href="'+esc(libNormUrl(i.url)||'#')+'" target="_blank" rel="noopener">Open website</a>';
@@ -657,7 +657,7 @@ function rlEdit(key){var i=rlFind(key);if(!i)return;if(i.k!=='d'){closeSheet();r
  var ext=rlExt(i.name),base=ext?i.name.slice(0,-(ext.length+1)):i.name;
  FORM={s:SM.lib,lib:1,mode:'dedit',key:key,id:i.id,f:{fav:i.fav}};
  var body='<label class="fld" data-f="title"><span>Name</span><span class="rlnamebox"><input type="text" id="l_title" value="'+esc(base)+'">'+(ext?'<em>.'+esc(ext)+'</em>':'')+'</span></label>'+
-  '<div class="fld"><span>Collection</span><div class="rlro">'+ic('folder')+esc(rlPath(i.col).map(function(p){return rlNice(p.n);}).join(' › ')||'Resource Library')+'</div><div class="hint">To move it to another collection, move the file into that folder in Google Drive.</div></div>'+
+  '<div class="fld"><span>Collection</span><div class="rlro">'+ic('folder')+esc(rlPath(i.col).map(function(p){return rlNice(p.n);}).join(' › ')||'Resource Library')+'</div><button type="button" class="btn rlmvbtn" data-rlmove="'+esc(key)+'">'+ic('folder')+'Move to…</button></div>'+
   '<label class="fld" data-f="tags"><span>Tags <em>(optional, separate with commas)</em></span><input type="text" id="l_tags" value="'+esc((i.tags||[]).join(', '))+'" placeholder="letters, counting, fine motor"></label>'+
   '<label class="fld" data-f="notes"><span>Notes <em>(optional)</em></span><textarea id="l_notes" rows="3" placeholder="How I use it, which centers it fits…">'+esc(i.notes)+'</textarea></label>'+
   '<div class="fld"><button type="button" class="cbox" data-cbox="fav"><span class="ck'+(i.fav?' on':'')+'">'+ic('check',3)+'</span>Favorite ★</button></div>';
@@ -809,7 +809,7 @@ function rlToggleFav(key){var i=rlFind(key);if(!i)return;var on=!i.fav;
  if(i.k==='d')rlSetMeta(i.id,{fav:on});else{var d=JSON.parse(JSON.stringify(DB[i.id]));d.f.fav=on;save(d,true);}
  $$('[data-rlstar="'+key+'"]').forEach(function(b){b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'Remove from favorites':'Add to favorites');});
  var sd=$('.rlside');if(sd)sd.innerHTML=rlSideHtml();if((UI.rlCol==='fav'||UI.libFav)&&!$('#sheet.on'))libRefreshList();toast(on?'Added to favorites ★':'Removed from favorites');}
-function libClick(e,t){var el;
+function libClick(e,t){var el;if(v7Click(e,t))return true;
  if((el=t.closest('[data-rlstar]'))){e.stopPropagation();e.preventDefault();rlToggleFav(el.getAttribute('data-rlstar'));return true;}
  if((el=t.closest('[data-rldel]'))){e.stopPropagation();e.preventDefault();rlAskDelete(el.getAttribute('data-rldel'));return true;}
  if((el=t.closest('[data-rlqx]'))){if(FORM&&FORM.files&&!FORM.busy){FORM.files.splice(+el.getAttribute('data-rlqx'),1);rlQueueHtml();}return true;}
@@ -902,6 +902,170 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 document.addEventListener('paste',function(e){if(route().sec!=='lib'||FORM)return;var t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;
  var s=((e.clipboardData||window.clipboardData).getData('text')||'').trim();if(!s||/\s/.test(s)||!libNormUrl(s)||!/[.\/]/.test(s))return;e.preventDefault();rlQuickAdd(s);});
 
+/* ---------- v7: Use this week · Move between collections · One-tap Print ---------- */
+/* Use this week: one doc per resource per day {id:'prek_wkres_<rand>', kind:'prek', sec:'wkres', f:{date, key, title, g, badge}} — shown as chips on that day in Weekly Plan */
+function wkres(date){return docs('wkres').filter(function(d){return !date||d.f.date===date;}).sort(function(a,b){return (a.created||0)-(b.created||0);});}
+function rlShort(t,n){t=String(t||'');n=n||40;return t.length>n?t.slice(0,n-1).replace(/[\s\-–·,]+$/,'')+'…':t;}
+function rlMini(i,d){var g=i?i.g:(d&&d.f.g)||'other',t=RLT[g]||RLT.other;
+ if(i&&i.k==='d'){var s=RL.th64[i.id];if(s)return '<img alt="" src="'+s+'">';if(i.th&&!RL.thBad[i.id])return '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(i.th)+'" data-rlth="'+i.id+'">';}
+ if(i&&i.yt)return '<img alt="" loading="lazy" src="https://i.ytimg.com/vi/'+esc(i.yt)+'/default.jpg">';
+ if(i&&i.k==='l'&&i.cover&&!RL.thBad[i.id])return '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(i.cover)+'">';
+ return '<b style="background:'+t.c+';color:'+t.d+'">'+esc(String(i?i.badge:(d&&d.f.badge)||t.l).replace('▶ ','').slice(0,4))+'</b>';}
+function wkChips(date){var a=wkres(date);if(!a.length)return '';
+ return '<span class="wres" aria-label="Resources for this day">'+a.map(function(d){var i=rlFind(d.f.key),gone=RL.data&&!i;var ttl=i?i.title:d.f.title;
+  return '<span class="wchip'+(gone?' gone':'')+'"><button class="wco" data-wopen="'+esc(d.id)+'" title="'+esc(ttl)+(gone?' (not in your library anymore)':'')+'"><span class="wth">'+rlMini(i,d)+'</span><span class="wtl">'+esc(rlShort(ttl))+'</span></button><button class="wx" data-wresx="'+esc(d.id)+'" aria-label="Take '+esc(ttl)+' off this day" title="Take off this day">×</button></span>';}).join('')+'</span>';}
+function wkLabel(date){return date===today()?'Today':fmtD(date);}
+function rlWeekDefault(){var t=today(),wd=pd(t).getDay();if(wd>=1&&wd<=5)return t;return addDays(monday(t),7);}
+function rlWeekSheet(keys){keys=[].concat(keys).filter(function(k){return rlFind(k);});if(!keys.length){toast('That item was removed');return;}if(FORM)closeSheet();rlMenuClose();
+ var i=rlFind(keys[0]),def=rlWeekDefault(),m0=monday(),m1=addDays(m0,7),have={};wkres().forEach(function(d){if(keys.indexOf(d.f.key)>=0)have[d.f.date]=(have[d.f.date]||0)+1;});
+ FORM={s:SM.lib,lib:1,mode:'week',keys:keys,f:{}};
+ function dayBtn(dt){var on=have[dt]===keys.length,past=dt<today(),isT=dt===today();
+  return '<button class="wkd'+(isT?' tdy':'')+(on?' have':'')+(past?' past':'')+'" data-wkadd="'+dt+'"><b>'+(isT?'Today':DOW[pd(dt).getDay()])+'</b><small>'+(pd(dt).getMonth()+1)+'/'+pd(dt).getDate()+'</small>'+(on?'<i>✓ on it</i>':'')+'</button>';}
+ var body='<div class="wkwhat"><span class="wth">'+rlMini(i)+'</span><b>'+esc(keys.length>1?keys.length+' resources':i.title)+'</b></div>'+
+  '<button class="wkbig" data-wkadd="'+def+'">'+ic('cal')+'<span><b>'+(def===today()?'Today':'Next school day')+'</b><small>'+fmtLong(def)+'</small></span>'+(have[def]===keys.length?'<i>✓ on it</i>':'')+'</button>'+
+  '<div class="wkh">This week</div><div class="wkrow">'+[0,1,2,3,4].map(function(n){return dayBtn(addDays(m0,n));}).join('')+'</div>'+
+  '<div class="wkh">Next week</div><div class="wkrow">'+[0,1,2,3,4].map(function(n){return dayBtn(addDays(m1,n));}).join('')+'</div>'+
+  '<p class="hint">It shows on that day in your Weekly Plan. Tap it there to open it.</p>';
+ rlSheet('Use this week',body,'<span class="grow"></span><button class="btn" data-act="close">Cancel</button>');}
+function rlWeekAdd(date){var F=FORM;if(!F||F.mode!=='week')return;var added=[],already=0;
+ F.keys.forEach(function(k){var i=rlFind(k);if(!i)return;if(wkres(date).some(function(d){return d.f.key===k;})){already++;return;}
+  var doc={id:'prek_wkres_'+uid(),sec:'wkres',f:{date:date,key:k,title:String(i.title).slice(0,140),g:i.g,badge:i.badge}};save(doc,true);added.push(doc.id);});
+ closeSheet();rlSelClear(true);render();
+ if(!added.length){toast('Already on '+wkLabel(date));return;}
+ toast((added.length>1?added.length+' added to ':'Added to ')+wkLabel(date)+' ✓',function(){added.forEach(function(id){if(DB[id])removeDoc(id);});render();});}
+function wkOpen(id){var d=DB[id];if(!d)return;var go1=function(){var i=rlFind(d.f.key);if(i)return rlOpen(i.key);
+  if(!confirm('“'+d.f.title+'” isn’t in your Resource Library anymore.\n\nTake it off this day?'))return;removeDoc(id);render();};
+ if(!RL.data||(!rlFind(d.f.key)&&Date.now()-RL.at>20000)){toast('Opening…');rlLoad(true).then(go1);return;}go1();}
+function wkRemove(id){var d=DB[id];if(!d)return;var copy=JSON.parse(JSON.stringify(d));removeDoc(id);render();toast('Taken off '+wkLabel(copy.f.date),function(){save(copy,true);render();});}
+
+/* Move to another collection: Drive files move in Drive (server rlMove, inside the library tree only); links / videos / older uploads change their collection */
+function rlMoveSheet(keys){keys=[].concat(keys).filter(function(k){return rlFind(k);});if(!keys.length){toast('That item was removed');return;}if(!RL.data){toast('Still loading your Drive folders — one moment');rlLoad(true);return;}
+ if(FORM)closeSheet();rlMenuClose();var i=rlFind(keys[0]),cur=keys.length===1?rlColOf(i):'',k=rlKids(),root=rlRoot(),h='';
+ FORM={s:SM.lib,lib:1,mode:'move',keys:keys,f:{}};
+ (function walk(pid,dep){(k[pid]||[]).forEach(function(f){var here=f.id===cur;h+='<button class="mvf'+(here?' here':'')+'" style="--dep:'+dep+'" data-mvto="'+f.id+'"'+(here?' disabled':'')+'><span class="rlfi">'+rlEmoji(f.n,dep)+'</span><span class="mvn">'+esc(rlNice(f.n))+'</span>'+(here?'<em>here now</em>':'')+'</button>';walk(f.id,dep+1);});})(root,0);
+ var body='<div class="wkwhat"><span class="wth">'+rlMini(i)+'</span><b>'+esc(keys.length>1?keys.length+' resources':i.title)+'</b></div><div class="wkh">Move to…</div><div class="mvtree">'+h+'</div>';
+ rlSheet('Move to…',body,'<span class="grow"></span><button class="btn" data-act="close">Cancel</button>');}
+function rlMoveTo(keys,to,quiet){var F=rlFolders();if(!F[to])return Promise.resolve();var moved=[],fail=0,skip=0;
+ var items=[].concat(keys).map(rlFind).filter(Boolean);
+ items.forEach(function(i){if(rlColOf(i)===to){skip++;return;}var from=i.col||'';
+  if(i.k==='d'){i.raw.p=to;moved.push({key:i.key,from:from,k:'d',id:i.id});}
+  else{var d=JSON.parse(JSON.stringify(DB[i.id]));d.f.col=to;save(d,true);moved.push({key:i.key,from:from,k:i.k,id:i.id});}});
+ if(!moved.length){if(!quiet)toast(skip?'Already in '+rlNice(F[to].n):'Nothing to move');return Promise.resolve();}
+ rlCacheSave();closeSheet();rlSelClear(true);render();
+ if(!quiet)toast((moved.length>1?moved.length+' moved to ':'Moved to ')+rlNice(F[to].n)+' ✓',function(){rlMoveBack(moved);});
+ var chain=Promise.resolve();
+ moved.filter(function(m){return m.k==='d';}).forEach(function(m){chain=chain.then(function(){return api('rlMove',[m.id,to]).then(function(r){
+   if(r&&r.id){var x=(RL.data.files||[]).filter(function(f){return f.id===m.id;})[0];if(x){x.p=r.p||to;if(r.t)x.t=r.t;}return;}throw r||'move';}).catch(function(e){fail++;
+   var x=(RL.data.files||[]).filter(function(f){return f.id===m.id;})[0];if(x)x.p=m.from;console.warn('rlMove',e);});});});
+ return chain.then(function(){rlCacheSave();if(fail){toast(fail===1&&moved.length===1?'Couldn’t move that file — try again in a moment':'Couldn’t move '+fail+' of them — try again in a moment');render();}});}
+function rlMoveBack(moved){var byTo={};moved.forEach(function(m){if(m.from)(byTo[m.from]=byTo[m.from]||[]).push(m.key);});
+ var chain=Promise.resolve();Object.keys(byTo).forEach(function(to){chain=chain.then(function(){return rlMoveTo(byTo[to],to,true);});});
+ chain.then(function(){toast('Moved back');});}
+
+/* selecting several cards (Ctrl/⌘/Shift-click, or “Select” in a card's menu) */
+RL.sel={};
+function rlSelKeys(){return Object.keys(RL.sel).filter(function(k){return rlFind(k);});}
+function rlSelClear(quiet){RL.sel={};if(!quiet&&route().sec==='lib')libRefreshList();}
+function rlSelToggle(key){if(RL.sel[key])delete RL.sel[key];else RL.sel[key]=1;libRefreshList();}
+function rlSelBar(){var n=rlSelKeys().length;if(!n)return '';
+ return '<div class="rlselbar" role="region" aria-label="Selected items"><b>'+n+' selected</b><span class="grow"></span><button class="btn" data-rlselweek="1">'+ic('cal')+'<span>Use this week</span></button><button class="btn pri" data-rlselmove="1">'+ic('folder')+'<span>Move to…</span></button><button class="btn" data-rlselx="1">Done</button></div>';}
+
+/* drag cards onto a folder in the sidebar (or a sub-folder chip) */
+var RLDRAG=null,_rlHov=null;
+document.addEventListener('dragstart',function(e){if(route().sec!=='lib')return;var c=e.target&&e.target.closest&&e.target.closest('.rlc[data-rlopen]');if(!c||!e.dataTransfer)return;
+ var key=c.getAttribute('data-rlopen'),keys=RL.sel[key]?rlSelKeys():[key];RLDRAG=keys;
+ try{e.dataTransfer.clearData();}catch(x){}e.dataTransfer.setData('application/x-prek-rl',keys.join('\n'));e.dataTransfer.effectAllowed='move';
+ try{var g=c.querySelector('.rlcv')||c;e.dataTransfer.setDragImage(g,20,20);}catch(x){}
+ document.body.classList.add('rlmoving');if(keys.length>1)$$('.rlc.sel').forEach(function(x){x.classList.add('dragging');});else c.classList.add('dragging');});
+document.addEventListener('dragend',function(){RLDRAG=null;document.body.classList.remove('rlmoving');$$('.dragging,.rldrop').forEach(function(x){x.classList.remove('dragging');x.classList.remove('rldrop');});clearTimeout(_rlHov);});
+function rlDropTarget(t){return t&&t.closest?t.closest('[data-rldrop]'):null;}
+document.addEventListener('dragover',function(e){if(!RLDRAG)return;var dt=rlDropTarget(e.target);if(!dt)return;e.preventDefault();e.dataTransfer.dropEffect='move';
+ if(!dt.classList.contains('rldrop')){$$('.rldrop').forEach(function(x){x.classList.remove('rldrop');});dt.classList.add('rldrop');clearTimeout(_rlHov);
+  var id=dt.getAttribute('data-rldrop');if(dt.classList.contains('rln')&&rlKids()[id]&&!(UI.rlOpen2||{})[id])_rlHov=setTimeout(function(){UI.rlOpen2=UI.rlOpen2||{};UI.rlOpen2[id]=1;saveUI();var sd=$('.rlside');if(sd)sd.innerHTML=rlSideHtml();},800);}},true);
+document.addEventListener('drop',function(e){if(!RLDRAG)return;var dt=rlDropTarget(e.target),keys=RLDRAG;e.preventDefault();e.stopImmediatePropagation();RLDRAG=null;document.body.classList.remove('rlmoving');
+ $$('.dragging,.rldrop').forEach(function(x){x.classList.remove('dragging');x.classList.remove('rldrop');});if(!dt)return;rlMoveTo(keys,dt.getAttribute('data-rldrop'));},true);
+
+/* the ⋯ menu on each card */
+function rlMenuClose(){var m=$('#rlmenu');if(m)m.remove();$$('.rlmenub[aria-expanded=true]').forEach(function(b){b.setAttribute('aria-expanded','false');});}
+function rlMenu(key,btn){var open=$('#rlmenu');var was=open&&open.getAttribute('data-k')===key;rlMenuClose();if(was)return;var i=rlFind(key);if(!i)return;
+ var pr=rlPrintable(i),m=document.createElement('div');m.id='rlmenu';m.className='rlmenu';m.setAttribute('role','menu');m.setAttribute('data-k',key);m.setAttribute('style',vars(SM.lib));
+ m.innerHTML='<button role="menuitem" data-rlweek="'+esc(key)+'">'+ic('cal')+'Use this week</button>'+
+  '<button role="menuitem" data-rlmove="'+esc(key)+'">'+ic('folder')+'Move to…</button>'+
+  (pr?'<button role="menuitem" data-rlprint="'+esc(key)+'">'+ic('print')+'Print</button>':'')+
+  '<button role="menuitem" data-rledit="'+esc(key)+'">'+ic('pen')+'Edit</button>'+
+  '<button role="menuitem" data-rlselstart="'+esc(key)+'">'+ic('check',2.4)+'Select more</button>'+
+  '<button role="menuitem" class="del" data-rldel="'+esc(key)+'">'+ic('trash')+'Delete</button>';
+ document.body.appendChild(m);btn.setAttribute('aria-expanded','true');RL.menuBtn=btn;rlMenuPlace();var f=m.querySelector('button');if(f)f.focus({preventScroll:true});}
+function rlMenuPlace(){var m=$('#rlmenu'),btn=RL.menuBtn;if(!m)return;if(!btn||!btn.isConnected){rlMenuClose();return;}
+ var r=btn.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;if(r.bottom<0||r.top>window.innerHeight){rlMenuClose();return;}var x=Math.min(window.innerWidth-w-8,Math.max(8,r.right-w)),y=r.bottom+6;if(y+h>window.innerHeight-8)y=Math.max(8,r.top-h-6);
+ m.style.left=x+'px';m.style.top=y+'px';}
+window.addEventListener('scroll',function(){if($('#rlmenu'))rlMenuPlace();},true);
+window.addEventListener('resize',rlMenuClose);
+
+/* One-tap Print: PDFs, Word, Slides, pictures (Google files print as PDF). Big files (over 60 MB) open in Drive instead. */
+var RL_PRINT_IMG=/^image\/(jpe?g|png|gif|webp|bmp|svg\+xml)$/i;
+function rlPrintKind(i){if(!i||i.k!=='d')return '';var m=String(i.mime||''),e=rlExt(i.name);
+ if(/^application\/vnd\.google-apps\.(document|presentation|spreadsheet|drawing)$/.test(m))return 'gexp';
+ if(i.g==='pdf')return 'pdf';
+ if(i.g==='img'&&RL_PRINT_IMG.test(m))return 'img';
+ if((i.g==='doc'||i.g==='slides')&&!/^(pages|key)$/.test(e))return 'conv';
+ return '';}
+function rlPrintable(i){return !!rlPrintKind(i);}
+function rlIsTouch(){var u=navigator.userAgent||'';if(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches)return true;return /iPhone|iPad|iPod|Android/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
+function rlPrintBtnReset(btn){if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=ic('print')+'<span class="bl">Print</span>';}}
+function rlPrint(key,btn){var i=rlFind(key),kind=rlPrintKind(i);rlMenuClose();if(!kind)return;
+ if(i.size>RL_DLMAX){window.open(i.v||('https://drive.google.com/file/d/'+i.id+'/view'),'_blank','noopener');toast('This one is big — print it from Drive');return;}
+ if(RL.printing){toast('Getting the last one ready…');return;}RL.printing=true;
+ if(btn){btn.disabled=true;btn.innerHTML=ic('print')+'<span class="bl">Getting it ready…</span>';}else toast('Getting it ready to print…');
+ var get=kind==='conv'?api('rlPdf',[i.id]).then(function(r){if(!r||!r.d)throw 'pdf';return [[r.d],r.mime||'application/pdf',r.name];}):rlBytes(i,btn);
+ get.then(function(x){var bytes=x[0].map(function(p){var b=atob(p),u=new Uint8Array(b.length);for(var k=0;k<b.length;k++)u[k]=b.charCodeAt(k);return u;});
+   var mime=kind==='img'?(i.mime||x[1]):'application/pdf',blob=new Blob(bytes,{type:mime});RL.printing=false;rlPrintBtnReset(btn);
+   rlPrintBlob(blob,kind==='img',i.title,String(x[2]||i.name).replace(/\.(docx?|pptx?|odt|odp|rtf|txt|pps|ppsx)$/i,'')+(kind==='img'?'':'.pdf'));})
+ .catch(function(e){RL.printing=false;rlPrintBtnReset(btn);console.warn('print',e);toast('Couldn’t get it ready — opening it in Drive');
+   window.open(i.v||('https://drive.google.com/file/d/'+i.id+'/view'),'_blank','noopener');});}
+function rlBytes(i,btn){var parts=[],off=0,mime=i.mime,name=i.name,size=i.size||0;
+ function step(){return api('rlGet',[i.id,off,6291456]).then(function(r){parts.push(r.d);mime=r.mime;name=r.name||name;size=r.size||size;var n=Math.floor(r.d.length*3/4)-(r.d.slice(-2)==='=='?2:r.d.slice(-1)==='='?1:0);off+=n;
+   if(btn&&size>6291456)btn.innerHTML=ic('print')+'<span class="bl">Getting it ready… '+Math.min(99,Math.round(100*off/size))+'%</span>';if(r.done||!n)return;return step();});}
+ return step().then(function(){return [parts,mime,name];});}
+function rlPrintBlob(blob,isImg,title,fname){var u=URL.createObjectURL(blob);RL.lastPrint={img:isImg,type:blob.type,size:blob.size,at:Date.now(),mode:''};
+ if(rlIsTouch())return rlPrintReady(blob,u,title,fname);
+ var old=$('#rlprintf');if(old)old.remove();var f=document.createElement('iframe');f.id='rlprintf';f.title='Print';f.setAttribute('aria-hidden','true');
+ f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+ var loaded=false,fire=function(){loaded=true;setTimeout(function(){try{f.contentWindow.focus();f.contentWindow.print();RL.lastPrint.mode='dialog';}catch(e){RL.lastPrint.mode='tab';window.open(u,'_blank');}},isImg?60:400);};
+ if(isImg){f.srcdoc='<!doctype html><html><head><title>'+esc(title)+'</title><style>@page{margin:10mm}html,body{margin:0;height:100%}body{display:flex;align-items:center;justify-content:center}img{max-width:100%;max-height:100vh;object-fit:contain}</style></head><body><img src="'+u+'"></body></html>';
+  f.onload=function(){var im=f.contentDocument&&f.contentDocument.querySelector('img');if(im&&!im.complete){im.onload=fire;im.onerror=fire;}else fire();};}
+ else{f.onload=fire;f.src=u;}
+ document.body.appendChild(f);setTimeout(function(){if(!loaded&&$('#rlprintf')===f&&(!FORM||FORM.view)){f.remove();rlPrintReady(blob,u,title,fname);}},7000);}
+/* a “Ready to print” sheet: phones/tablets (the share sheet has Print), or when this browser can't print the file in place */
+function rlPrintReady(blob,u,title,fname){var fl=null;try{fl=new File([blob],fname||'print.pdf',{type:blob.type});}catch(e){}
+ FORM={s:SM.lib,lib:1,mode:'printready',f:{}};RL.printFile=rlIsTouch()?fl:null;RL.printUrl=u;
+ rlSheet('Ready to print','<div class="wkwhat"><span class="wth"><b style="background:#E7DFF8;color:#5B4B8A">'+ic('print')+'</b></span><b>'+esc(title)+'</b></div><p class="hint">'+(rlIsTouch()?'Tap Print, then choose <b>Print</b> and your printer.':'Tap Print — it opens in a new tab. Then press <b>⌘P</b> (Mac) or <b>Ctrl+P</b>.')+'</p>',
+  '<span class="grow"></span><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-rlprintgo="1">'+ic('print')+'Print</button>');RL.lastPrint.mode='sheet';}
+function rlPrintGo(){var fl=RL.printFile,u=RL.printUrl;
+ if(fl&&navigator.canShare&&navigator.canShare({files:[fl]})){navigator.share({files:[fl],title:fl.name}).catch(function(){});RL.lastPrint.mode='share';}
+ else{window.open(u,'_blank');RL.lastPrint.mode='tab';}closeSheet();}
+
+/* clicks for v7 (called first from libClick) */
+function v7Click(e,t){var el;
+ if(t.closest('#rlmenu [role=menuitem]'))setTimeout(rlMenuClose,0);
+ if((el=t.closest('[data-rlmenu]'))){e.stopPropagation();e.preventDefault();rlMenu(el.getAttribute('data-rlmenu'),el);return true;}
+ if($('#rlmenu')&&!t.closest('#rlmenu'))rlMenuClose();
+ if((el=t.closest('[data-rlweek]'))){e.stopPropagation();e.preventDefault();rlWeekSheet(el.getAttribute('data-rlweek'));return true;}
+ if((el=t.closest('[data-wkadd]'))){rlWeekAdd(el.getAttribute('data-wkadd'));return true;}
+ if((el=t.closest('[data-rlmove]'))){e.stopPropagation();e.preventDefault();rlMoveSheet(el.getAttribute('data-rlmove'));return true;}
+ if((el=t.closest('[data-mvto]'))){if(FORM&&FORM.mode==='move')rlMoveTo(FORM.keys,el.getAttribute('data-mvto'));return true;}
+ if((el=t.closest('[data-rlprint]'))){e.stopPropagation();e.preventDefault();rlPrint(el.getAttribute('data-rlprint'),el.closest('.sh-f')?el:null);return true;}
+ if((el=t.closest('[data-rlprintgo]'))){rlPrintGo();return true;}
+ if((el=t.closest('[data-wopen]'))){e.stopPropagation();e.preventDefault();wkOpen(el.getAttribute('data-wopen'));return true;}
+ if((el=t.closest('[data-wresx]'))){e.stopPropagation();e.preventDefault();wkRemove(el.getAttribute('data-wresx'));return true;}
+ if((el=t.closest('[data-rlselstart]'))){rlMenuClose();RL.sel[el.getAttribute('data-rlselstart')]=1;libRefreshList();toast('Tap more cards to select them');return true;}
+ if((el=t.closest('[data-rlselx]'))){rlSelClear();return true;}
+ if((el=t.closest('[data-rlselmove]'))){rlMoveSheet(rlSelKeys());return true;}
+ if((el=t.closest('[data-rlselweek]'))){rlWeekSheet(rlSelKeys());return true;}
+ if((el=t.closest('.rlc[data-rlopen]'))&&!t.closest('[data-rlstar],[data-rldel]')&&(e.metaKey||e.ctrlKey||e.shiftKey||rlSelKeys().length)){e.preventDefault();rlSelToggle(el.getAttribute('data-rlopen'));return true;}
+ return false;}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#rlmenu')){rlMenuClose();e.stopImmediatePropagation();}},true);
+
 /* ---------- toast ---------- */
 var _tt=null;function toast(msg,undo){var t=$('#toast');t.innerHTML='<span>'+esc(msg)+'</span>'+(undo?'<button>Undo</button>':'');t.classList.add('on');clearTimeout(_tt);
  if(undo)t.querySelector('button').onclick=function(){t.classList.remove('on');undo();};_tt=setTimeout(function(){t.classList.remove('on');},undo?6000:2600);}
@@ -944,5 +1108,5 @@ window.addEventListener('pagehide',function(){if(_tNote)noteSave();});
 /* ---------- boot ---------- */
 render();if(K)load();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
-window.PREK={lib:LIB,DB:function(){return DB;},OUT:function(){return OUT;},load:load,flush:flush,save:save,removeDoc:removeDoc};
+window.PREK={lib:LIB,rl:RL,DB:function(){return DB;},OUT:function(){return OUT;},load:load,flush:flush,save:save,removeDoc:removeDoc};
 })();
