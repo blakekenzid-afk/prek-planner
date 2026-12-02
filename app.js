@@ -101,7 +101,7 @@ var S=[
  {id:'iep',ini:'IE',rail:'IEP',tile:'IEP Notes',title:'Goals & IEP Notes',over:'IEP notes',sub:'Quick, dated notes on the goals you support',c:'#E2D2F4',d:'#5E3A85',icon:'target',childFilter:1,
   fields:[{k:'date',l:'Date',t:'date',req:1,def:'today'},{k:'child',l:'Child',t:'child',req:1},{k:'goal',l:'Goal',t:'text',req:1,ph:'Uses 2-word phrases to request'},{k:'saw',l:'What I saw',t:'long'},{k:'progress',l:'Progress',t:'pick',opts:['Not yet','Emerging','Getting there','Got it!']}],
   title_:function(f){return f.child+' — '+f.goal;},meta:function(f){return first(f.saw,80);},tag:function(f){return f.progress;},side:function(f){return fmtD(f.date);}},
- {id:'behavior',ini:'BH',rail:'Behavior',tile:'Behavior',title:'Behavior (ABC Log)',over:'Behavior',sub:'Before, behavior, after — facts only',c:'#F6C6DA',d:'#8E3560',icon:'smile',childFilter:1,
+ {id:'behavior',ini:'BH',rail:'Behavior',tile:'Behavior',title:'Behavior',over:'Behavior',sub:'Before, behavior, after — facts only',c:'#F6C6DA',d:'#8E3560',icon:'smile',childFilter:1,
   fields:[{k:'date',l:'Date',t:'date',req:1,half:1,def:'today'},{k:'time',l:'Time',t:'time',half:1,def:'now'},{k:'child',l:'Child',t:'child',req:1},{k:'a',l:'Before (A)',t:'long',ph:'What was happening right before?'},{k:'b',l:'Behavior (B)',t:'long',req:1,ph:'What did the child do? Facts only.'},{k:'c',l:'After (C)',t:'long',ph:'What happened right after?'},{k:'notes',l:'Notes',t:'long',opt:1}],
   title_:function(f){return f.child+' — '+first(f.b,60);},meta:function(f){return f.a?'Before: '+first(f.a,70):'';},side:function(f){return fmtD(f.date)+(f.time?' · '+fmtT(f.time):'');}},
  {id:'care',ini:'CL',rail:'Care',tile:'Care Log',title:'Toileting & Care Log',over:'Care log',sub:'Toileting, meals, naps and care — dated and timed',c:'#FBD3AE',d:'#8F4F1A',icon:'drop',childFilter:1,
@@ -192,11 +192,16 @@ function render(){var r=route(),pg=$('#page');
  var keepFocus=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.note');
  if(r.sec==='lib'&&document.activeElement&&document.activeElement.id==='libq'&&$('#liblist')){libRefreshList();return;}
  if(r.sec==='home'){if(keepFocus)return;pg.innerHTML=dashboard();return;}
+ var bta=document.activeElement&&document.activeElement.id==='bhnotes'?document.activeElement:null;
+ if(r.sec==='behavior'&&bta&&r.sub!=='abc'&&bta.getAttribute('data-child')===bhKid()&&bta.getAttribute('data-week')===bhWeek()&&$('.bhgrid')){$('.bhgrid').outerHTML=bhGridHtml(bhKid(),bhWeek());return;}
+ if(bta)bhNoteFlush();if(BH.pop)bhPopClose();
  if(r.sec==='index'){pg.innerHTML=banner(s)+'<section class="card">'+indexView()+'</section>';return;}
  pg.innerHTML=banner(s,subLine(s,r))+'<section class="card">'+secView(s,r)+'</section>';
  document.title=s.title+' · Pre-K Planner';if(s.id==='lib')setTimeout(libThumbs,0);}
 
 function subLine(s,r){if(s.id==='start')return '5 pages in this section — tap any to open it';
+ if(s.id==='behavior'&&r.sub!=='abc'&&r.sub!=='new'&&r.sub!=='e')return 'Weekly tally chart — one for each child';
+ if(s.id==='behavior'){var nb=docs('behavior').length;return 'ABC log · before, behavior, after — facts only'+(nb?' · '+nb+(nb===1?' entry':' entries'):'');}
  var n=docs(s.id).length;if(s.id==='sub')return s.sub;if(!n&&s.id!=='lib')return s.sub;if(s.id==='lib'){var nl=rlCount();return nl?s.sub+' · '+nl+' saved':s.sub;}return s.sub+' · '+n+(n===1?' entry':' entries');}
 
 function lockView(){return banner(HOME,'Open your install link once to unlock this device','')+
@@ -212,7 +217,7 @@ function tileCount(id){var a;switch(id){
  case 'calendar':var t=today(),e=addDays(t,7);a=docs('calendar').filter(function(d){return d.f.date>=t&&d.f.date<=e;}).length;return a?a+' this week':'';
  case 'comm':a=docs('comm').filter(function(d){return d.f.follow&&!d.f.done;}).length;return a?a+' to follow up':'';
  case 'care':a=docs('care').filter(function(d){return d.f.date===today();}).length;return a?a+' today':'';
- case 'behavior':a=docs('behavior').filter(function(d){return d.f.date===today();}).length;return a?a+' today':'';
+ case 'behavior':a=bhTodayTotal();if(!a)a=docs('behavior').filter(function(d){return d.f.date===today();}).length;return a?a+' today':'';
  case 'lib':a=rlCount();return a?a+' saved':'';
  case 'centers':a=docs('centers').filter(function(d){return d.f.weekOf===monday()&&!d.f.prepped;}).length;return a?a+' to prep':'';
  }return '';}
@@ -247,7 +252,7 @@ function pagesOf(s){var P=[];function p(l,h){P.push([l,h]);}
  case 'comm':p('All notes','comm/all');p('Needs follow-up','comm/open');p('Log a conversation','comm/new');break;
  case 'care':p('Care log','care');CARE_TYPES.slice(0,4).forEach(function(t){p('Quick log: '+t,'care/quick/'+encodeURIComponent(t));});break;
  case 'iep':p('All IEP notes','iep');p('Add an IEP note','iep/new');break;
- case 'behavior':p('ABC log','behavior');p('Add a behavior entry','behavior/new');break;
+ case 'behavior':p('Weekly tally','behavior');p('ABC log','behavior/abc');p('Add an ABC entry','behavior/new');break;
  case 'centers':p('All centers','centers');p('Plan a center','centers/new');break;
  case 'meetings':p('All meetings','meetings');p('Add meeting notes','meetings/new');break;
  case 'lib':p('All resources','lib');p('Favorites','lib/fav');p('Upload files','lib/upload');p('Add a link','lib/new');break;
@@ -272,7 +277,7 @@ function byDateDesc(a,b){var x=(b.f.date||b.f.weekOf||'')+(b.f.time||''),y=(a.f.
 function secView(s,r){var sub=r.sub;
  if(sub==='new'||sub==='quick'||sub==='e'||sub==='print'||sub==='upload'||sub==='fav'){var act=sub,arg=r.arg;setTimeout(function(){
    if(act==='new')openForm(s.id,null,{});else if(act==='quick')openForm(s.id,null,{type:arg});else if(act==='e')openForm(s.id,arg);else if(act==='print')printSub();else if(act==='upload')openForm(s.id,null,{type:'file'});else if(act==='fav'){UI.rlCol='fav';saveUI();render();}
-   try{history.replaceState(null,'','#'+s.id);}catch(e){}},30);sub='';}
+   try{history.replaceState(null,'','#'+s.id+(s.id==='behavior'&&(act==='new'||act==='e')?'/abc':''));}catch(e){}},30);sub=(s.id==='behavior'&&(act==='new'||act==='e'))?'abc':'';}
  switch(s.id){
  case 'start':return startView(r);
  case 'calendar':return calView(s,sub||UI.calTab||'month',r);
@@ -284,6 +289,7 @@ function secView(s,r){var sub=r.sub;
  case 'lib':return libView(s);
  case 'centers':return centersView(s);
  case 'comm':return commView(s,sub||'all');
+ case 'behavior':return bhView(s,sub);
  default:return listView(s,filt(s,docs(s.id)).sort(byDateDesc),null,null,'Nothing here yet','Tap “Add” to make your first entry.');}}
 function filt(s,a){var cf=UI['cf_'+s.id];if(s.childFilter&&cf&&students().indexOf(cf)>=0)a=a.filter(function(d){return d.f.child===cf||(d.f.kids||[]).indexOf(cf)>=0;});return a;}
 function listView(s,arr,label,opts,et,es){var h='<div class="bar">'+addBtn(s,label||'Add')+'<span class="grow"></span>'+(s.id==='care'?'':'')+'</div>';
@@ -415,7 +421,7 @@ function saveForm(){if(FORM&&FORM.lib){if(!FORM.view)libSave();return;}var s=FOR
  var doc=FORM.doc?JSON.parse(JSON.stringify(FORM.doc)):{id:'prek_'+s.id+'_'+uid(),sec:s.id};delete doc.builtin;doc.f=f;
  var isNew=!FORM.doc||FORM.doc.builtin;var renamed=s.id==='students'&&FORM.doc&&FORM.doc.f.name!==f.name?[FORM.doc.f.name,f.name]:null;
  closeSheet();save(doc);if(renamed)renameKid(renamed[0],renamed[1]);toast(isNew?'Saved ✓':'Updated ✓');}
-function renameKid(a,b){['iep','behavior','care','comm','schedule'].forEach(function(k){docs(k).forEach(function(d){var ch=false;if(d.f.child===a){d.f.child=b;ch=true;}if(d.f.kids&&d.f.kids.indexOf(a)>=0){d.f.kids=d.f.kids.map(function(x){return x===a?b:x;});ch=true;}if(ch)save(d,true);});});render();}
+function renameKid(a,b){if(UI.bhKid===a){UI.bhKid=b;saveUI();}['iep','behavior','care','comm','schedule','bhtally'].forEach(function(k){docs(k).forEach(function(d){var ch=false;if(d.f.child===a){d.f.child=b;ch=true;}if(d.f.kids&&d.f.kids.indexOf(a)>=0){d.f.kids=d.f.kids.map(function(x){return x===a?b:x;});ch=true;}if(ch)save(d,true);});});render();}
 function deleteForm(){if(FORM&&FORM.lib)return libDelete();var d=FORM.doc,s=FORM.s;if(!d)return;var what=s.id==='students'?d.f.name:s.id==='sub'?d.f.topic:'this entry';
  if(!confirm('Delete '+what+'?'))return;closeSheet();
  if(s.id==='sub'&&/^prek_sub_t\d+$/.test(d.id)){var old=DB[d.id]?JSON.parse(JSON.stringify(DB[d.id])):null;save({id:d.id,sec:'sub',hidden:true,f:{topic:d.f.topic,details:''}});
@@ -1175,6 +1181,140 @@ function v7Click(e,t){var el;
  return false;}
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#rlmenu')){rlMenuClose();e.stopImmediatePropagation();}},true);
 
+/* ---------- Behavior weekly tally (v10) ----------
+   Matches Kenzi's paper sheet: one chart per child per week, rows = behaviors, columns Mon–Fri.
+   One doc per child per week: {id:'prek_bht_<rand>', kind:'prek', sec:'bhtally',
+     f:{child, week:'<Monday ISO date>', c:{'<rowKey>|<mon..fri>':n}, notes}}  (no top-level remind).
+   Rows are a list (bhRows); a doc "prek_bhrows" {f:{rows:[{k,l,s}]}} can rename/add rows later. */
+var BH_ROWS=[{k:'redirection',l:'Redirection',s:'Redirect'},{k:'refusal',l:'Refusal',s:'Refusal'},{k:'selfharm',l:'Self Harm',s:'Self harm'},{k:'hitkick',l:'Hit/Kick',s:'Hit/Kick'},{k:'elope',l:'Elope',s:'Elope'}];
+var BH_DAYS=[['mon','Mon'],['tue','Tue'],['wed','Wed'],['thu','Thur'],['fri','Fri']];
+var BH={pop:null,noteT:null,lp:null,eat:0,lastPrint:null};
+function bhRows(){var d=DB.prek_bhrows,r=d&&!d.hidden&&d.f&&d.f.rows;return (r&&r.length)?r:BH_ROWS;}
+function bhRow(k){return bhRows().filter(function(r){return r.k===k;})[0]||{k:k,l:k,s:k};}
+function bhKid(){var st=students(),k=UI.bhKid;if(k&&st.indexOf(k)>=0)return k;var cf=UI.cf_behavior;if(cf&&st.indexOf(cf)>=0)return cf;return st[0]||'';}
+function bhWeek(){return monday(UI.bhWeek||today());}
+function bhMD(s){var d=pd(s);return (d.getMonth()+1)+'/'+d.getDate();}
+function bhRange(w){return fmtD(w)+' – '+fmtD(addDays(w,4));}
+function bhQuietRemove(id){applyOp({op:'del',id:id});OUT=OUT.filter(function(o,i){return (i===0&&flushing)||!(o.op==='put'&&o.item.id===id);});OUT.push({op:'del',id:id});persist();flush();}
+/* the week's doc for a child; if two devices each started one offline, fold them into the oldest (counts add up) */
+function bhFind(child,week){var a=docs('bhtally').filter(function(d){return d.f&&d.f.child===child&&d.f.week===week;}).sort(function(x,y){return (x.created||0)-(y.created||0)||(x.id<y.id?-1:1);});
+ if(a.length>1){var m=JSON.parse(JSON.stringify(a[0]));m.f.c=m.f.c||{};var notes=[m.f.notes||''];
+  a.slice(1).forEach(function(d){var c=d.f.c||{};for(var k in c)m.f.c[k]=(m.f.c[k]||0)+(+c[k]||0);if(d.f.notes&&notes.indexOf(d.f.notes)<0)notes.push(d.f.notes);});
+  m.f.notes=notes.filter(Boolean).join('\n');save(m,true);a.slice(1).forEach(function(d){bhQuietRemove(d.id);});return DB[m.id];}
+ return a[0]||null;}
+function bhN(doc,rk,dk){var c=doc&&doc.f&&doc.f.c;return (c&&+c[rk+'|'+dk])||0;}
+function bhChange(child,week,rk,di,delta){if(!child)return 0;var d=bhFind(child,week);d=d?JSON.parse(JSON.stringify(d)):{id:'prek_bht_'+uid(),sec:'bhtally',f:{child:child,week:week,c:{},notes:''}};
+ d.f.c=d.f.c||{};var key=rk+'|'+BH_DAYS[di][0],old=+d.f.c[key]||0,n=Math.max(0,old+delta);if(n===old)return n;
+ if(n)d.f.c[key]=n;else delete d.f.c[key];save(d,true);bhPaint(child,week,rk,di,n);return n;}
+/* tally marks: | | | | with a strike through every 5, like on paper */
+function bhMarks(n,print){var h='',g=Math.floor(n/5),r=n%5,cap=print?60:40,shown=0,col=print?'#000':'currentColor';
+ function grp(k,strike){var s='<svg class="tg" viewBox="0 0 26 24" width="26" height="24" aria-hidden="true">';for(var i=0;i<k;i++)s+='<line x1="'+(4+i*5.5)+'" y1="3" x2="'+(4+i*5.5)+'" y2="21" stroke="'+col+'" stroke-width="2.2" stroke-linecap="round"/>';
+  if(strike)s+='<line x1="1" y1="18" x2="25" y2="6" stroke="'+col+'" stroke-width="2.2" stroke-linecap="round"/>';return s+'</svg>';}
+ for(var i=0;i<g&&shown<cap;i++){h+=grp(4,true);shown+=5;}if(r&&shown<cap)h+=grp(r,false);if(n>cap)h+='<span class="tmore">…</span>';return h;}
+function bhCellInner(n){return n?'<span class="tl">'+bhMarks(n)+'</span><span class="tot">'+n+'</span>':'<span class="tadd" aria-hidden="true">+</span>';}
+function bhCellLabel(rk,di,w,n){return bhRow(rk).l+', '+BH_DAYS[di][1]+' '+bhMD(addDays(w,di))+': '+n+'. Tap to add one, press and hold to take one away.';}
+function bhPaint(child,week,rk,di,n){if(child!==bhKid()||week!==bhWeek())return;var c=$('[data-bht="'+rk+'|'+di+'"]');if(!c)return;c.innerHTML=bhCellInner(n);c.classList.toggle('has',n>0);c.setAttribute('aria-label',bhCellLabel(rk,di,week,n));
+ if(BH.pop&&BH.pop.rk===rk&&BH.pop.di===di)bhPopPaint();}
+function bhGridHtml(child,w){var doc=child?bhFind(child,w):null,t=today(),h='<div class="bhgrid" role="grid" aria-label="Behavior tally for '+esc(child)+', '+esc(bhRange(w))+'"><div class="bhk"></div>';
+ BH_DAYS.forEach(function(x,i){var dt=addDays(w,i);h+='<div class="bhd'+(dt===t?' td':'')+'"><b>'+x[1]+'</b><small>'+bhMD(dt)+'</small></div>';});
+ bhRows().forEach(function(r){h+='<div class="bhr"><span class="lv">'+esc(r.l)+'</span><span class="ls">'+esc(r.s||r.l)+'</span></div>';
+  BH_DAYS.forEach(function(x,i){var n=bhN(doc,r.k,x[0]),dt=addDays(w,i);h+='<button type="button" class="bhc'+(dt===t?' td':'')+(n?' has':'')+'" data-bht="'+esc(r.k)+'|'+i+'" aria-label="'+esc(bhCellLabel(r.k,i,w,n))+'">'+bhCellInner(n)+'</button>';});});
+ return h+'</div>';}
+function bhTabs(cur){return '<div class="tabs"><button class="'+(cur==='tally'?'on':'')+'" data-go="behavior">Weekly tally</button><button class="'+(cur==='abc'?'on':'')+'" data-go="behavior/abc">ABC log</button></div>';}
+function bhView(s,sub){if(sub==='abc'){var a=filt(s,docs('behavior')).sort(byDateDesc),h='<div class="bar">'+bhTabs('abc')+'<span class="grow"></span>'+addBtn(s,'Add')+'</div>'+childChips(s);
+  return h+(a.length?a.map(function(d){return rowHtml(s,d);}).join(''):emptyHtml('Nothing here yet','Tap “Add” to make your first ABC entry.'));}
+ var st=students(),child=bhKid(),w=bhWeek();
+ var h='<div class="bar">'+bhTabs('tally')+'<span class="grow"></span>'+(child?'<button class="ghost" data-bhprint="1">'+ic('print')+'Print</button>':'')+'</div>';
+ if(!st.length)return h+'<div class="empty"><b>Add your kids first</b>Each child gets their own weekly tally chart. <br><br><button class="add" data-go="students">'+ic('users')+'Go to Students</button></div>';
+ h+='<div class="chips bhkids">'+st.map(function(n){return '<button class="chip'+(n===child?' on':'')+'" data-bhkid="'+esc(n)+'">'+esc(n)+'</button>';}).join('')+'</div>';
+ h+='<div class="wnav bhwk"><button data-bhwk="-7" aria-label="Previous week">‹</button><b>'+esc(bhRange(w))+'</b><button data-bhwk="7" aria-label="Next week">›</button>'+(w!==monday()?'<button class="today" data-bhwk="0">This week</button>':'')+'</div>';
+ var doc=bhFind(child,w),notes=doc&&doc.f.notes||'';
+ h+='<div class="bhsheet"><div class="bhhead"><div><span>Name</span><b>'+esc(child)+'</b></div><div><span>Date</span><b>'+esc(bhMD(w)+' – '+bhMD(addDays(w,4)))+'</b></div></div>'+bhGridHtml(child,w)+
+  '<p class="hint bhhint">Tap a box to add a tally. '+(rlIsTouch()?'Press and hold a box':'Right-click (or press and hold) a box')+' to take one away or add an ABC note.</p>'+
+  '<div class="bhnotes"><label for="bhnotes">Notes</label><textarea id="bhnotes" class="lined" rows="4" data-child="'+esc(child)+'" data-week="'+w+'" placeholder="Was able to find her name…">'+esc(notes)+'</textarea></div></div>';
+ return h;}
+/* notes autosave */
+function bhNoteSoon(){clearTimeout(BH.noteT);BH.noteT=setTimeout(bhNoteSave,700);}
+function bhNoteSave(){clearTimeout(BH.noteT);BH.noteT=null;var ta=$('#bhnotes');if(!ta)return;var child=ta.getAttribute('data-child'),week=ta.getAttribute('data-week'),v=ta.value;if(!child||!week)return;
+ var d=bhFind(child,week);if(!d&&!v.trim())return;d=d?JSON.parse(JSON.stringify(d)):{id:'prek_bht_'+uid(),sec:'bhtally',f:{child:child,week:week,c:{},notes:''}};if((d.f.notes||'')===v)return;d.f.notes=v;save(d,true);}
+function bhNoteFlush(){if(BH.noteT)bhNoteSave();}
+/* +/- popover (press and hold, or right-click) */
+function bhPopOpen(cell){var p=cell.getAttribute('data-bht').split('|');BH.pop={child:bhKid(),week:bhWeek(),rk:p[0],di:+p[1]};var el=$('#bhpop');
+ if(!el){el=document.createElement('div');el.id='bhpop';el.setAttribute('role','dialog');document.body.appendChild(el);}
+ el.setAttribute('style',vars(SM.behavior));bhPopPaint();el.classList.add('on');
+ var r=cell.getBoundingClientRect(),pw=el.offsetWidth,ph=el.offsetHeight,vw=document.documentElement.clientWidth,vh=window.innerHeight,top0=window.innerWidth<=700?72:8;
+ var x=Math.min(Math.max(8,r.left+r.width/2-pw/2),vw-pw-8),y=r.bottom+6;if(y+ph>vh-8)y=r.top-ph-6;if(y<top0)y=Math.max(top0,Math.min(vh-ph-8,r.top+8));
+ el.style.left=x+'px';el.style.top=y+'px';var b=$('[data-bhpm="1"]',el);if(b&&window.innerWidth>700)b.focus();}
+function bhPopPaint(){var el=$('#bhpop'),P=BH.pop;if(!el||!P)return;var n=bhN(bhFind(P.child,P.week),P.rk,BH_DAYS[P.di][0]),dt=addDays(P.week,P.di);
+ el.innerHTML='<div class="bpt"><b>'+esc(bhRow(P.rk).l)+'</b><span>'+BH_DAYS[P.di][1]+' '+bhMD(dt)+' · '+esc(P.child)+'</span><button class="x" data-bhpopx="1" aria-label="Close">×</button></div>'+
+  '<div class="bpn"><button data-bhpm="-1" aria-label="Take one away"'+(n?'':' disabled')+'>−</button><b aria-live="polite">'+n+'</b><button data-bhpm="1" aria-label="Add one">+</button></div>'+
+  '<button class="bpabc" data-bhabc="1">'+ic('pen')+'Add an ABC note</button>';}
+function bhPopClose(){var el=$('#bhpop');if(el)el.classList.remove('on');BH.pop=null;}
+function bhTap(cell,delta){var p=cell.getAttribute('data-bht').split('|'),rk=p[0],di=+p[1],child=bhKid(),week=bhWeek();var n=bhChange(child,week,rk,di,delta);
+ toast(bhRow(rk).l+' · '+BH_DAYS[di][1]+': '+n,function(){bhChange(child,week,rk,di,-delta);});}
+function bhClick(e,t){var el;
+ if((el=t.closest('#bhpop'))){if((el=t.closest('[data-bhpm]'))){var P=BH.pop;if(P){var dd=+el.getAttribute('data-bhpm');bhChange(P.child,P.week,P.rk,P.di,dd);bhPopPaint();}}
+  else if(t.closest('[data-bhpopx]'))bhPopClose();
+  else if(t.closest('[data-bhabc]')){var Q=BH.pop;bhPopClose();if(Q)openForm('behavior',null,{child:Q.child,date:addDays(Q.week,Q.di),b:bhRow(Q.rk).l+' — '});}
+  return true;}
+ if(t.closest('[data-bht]')&&Date.now()-BH.eat<700){e.preventDefault();return true;}
+ if(BH.pop){var onCell=t.closest('[data-bht]');bhPopClose();if(onCell){e.preventDefault();return true;}}
+ if((el=t.closest('[data-bht]'))){e.preventDefault();bhTap(el,1);return true;}
+ if((el=t.closest('[data-bhkid]'))){bhNoteFlush();UI.bhKid=el.getAttribute('data-bhkid');saveUI();render();return true;}
+ if((el=t.closest('[data-bhwk]'))){bhNoteFlush();var n=+el.getAttribute('data-bhwk');UI.bhWeek=n?addDays(bhWeek(),n):monday();saveUI();render();return true;}
+ if((el=t.closest('[data-bhprint]'))){bhNoteFlush();bhPrint();return true;}
+ if((el=t.closest('[data-bhprintgo]'))){bhPrintHere(BH.printHtml);closeSheet();return true;}
+ return false;}
+/* press-and-hold on a box opens the +/- popover */
+document.addEventListener('pointerdown',function(e){var c=e.target.closest&&e.target.closest('[data-bht]');if(!c||e.button>0)return;clearTimeout(BH.lp&&BH.lp.t);
+ BH.lp={x:e.clientX,y:e.clientY,c:c,t:setTimeout(function(){BH.eat=Date.now();try{navigator.vibrate&&navigator.vibrate(15);}catch(x){}bhPopOpen(c);BH.lp=null;},450)};});
+document.addEventListener('pointermove',function(e){var L=BH.lp;if(L&&(Math.abs(e.clientX-L.x)>10||Math.abs(e.clientY-L.y)>10)){clearTimeout(L.t);BH.lp=null;}},{passive:true});
+['pointerup','pointercancel'].forEach(function(n){document.addEventListener(n,function(){if(BH.lp){clearTimeout(BH.lp.t);BH.lp=null;}});});
+document.addEventListener('contextmenu',function(e){var c=e.target.closest&&e.target.closest('[data-bht]');if(!c)return;e.preventDefault();var held=!!BH.lp;if(BH.lp){clearTimeout(BH.lp.t);BH.lp=null;}
+ if(BH.pop&&Date.now()-BH.eat<900)return;if(held)BH.eat=Date.now();bhPopOpen(c);});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&BH.pop){bhPopClose();e.stopImmediatePropagation();return;}
+ var c=e.target.closest&&e.target.closest('[data-bht]');if(c&&(e.key==='-'||e.key==='Backspace'||e.key==='Delete')){e.preventDefault();bhTap(c,-1);}},true);
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='bhnotes')bhNoteSoon();});
+document.addEventListener('focusout',function(e){if(e.target&&e.target.id==='bhnotes')setTimeout(bhNoteFlush,0);});
+window.addEventListener('pagehide',bhNoteFlush);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')bhNoteFlush();});
+window.addEventListener('scroll',function(){if(BH.pop)bhPopClose();},{passive:true});
+/* today's tallies across all kids (dashboard tile) */
+function bhTodayTotal(){var t=today(),w=monday(t),di=(pd(t).getDay()+6)%7;if(di>4)return 0;var dk=BH_DAYS[di][0],n=0;
+ docs('bhtally').forEach(function(d){if(d.f&&d.f.week===w){var c=d.f.c||{};for(var k in c)if(k.split('|')[1]===dk)n+=+c[k]||0;}});return n;}
+/* ---- print: one portrait page that looks like the paper sheet ---- */
+function bhPrintHtml(child,w){var doc=bhFind(child,w),notes=String(doc&&doc.f.notes||'').split('\n'),base=location.href.replace(/[#?].*$/,'').replace(/[^\/]*$/,'');
+ var lines=[];notes.forEach(function(l){l=l.trim();if(l)lines.push(l);});var nl=Math.max(5,lines.length);
+ var css='@font-face{font-family:Lato;src:url('+base+'fonts/Lato-Regular.woff2) format("woff2");font-weight:400}@font-face{font-family:Lato;src:url('+base+'fonts/Lato-Bold.woff2) format("woff2");font-weight:700}'+
+  '@page{size:letter portrait;margin:0.5in}html,body{margin:0;background:#fff;color:#000}'+
+  '.bhp{font-family:Lato,"Helvetica Neue",Arial,sans-serif;width:7.3in;margin:0 auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+  '.bhp .hd{margin:0 0 .22in .55in}.bhp .hl{display:flex;align-items:flex-end;gap:10px;margin:0 0 .14in;font-weight:700;font-size:25pt;line-height:1}'+
+  '.bhp .hl i{flex:0 0 auto;font-style:normal}.bhp .hl b{flex:0 1 4.4in;border-bottom:2px solid #000;font-weight:400;font-size:20pt;padding:0 6px 3px;min-height:26pt}'+
+  '.bhp table{border-collapse:collapse;width:100%;table-layout:fixed}.bhp th{font-size:17pt;font-weight:700;padding:0 0 2px;line-height:1.05}.bhp th small{display:block;font-size:11pt;font-weight:400}'+
+  '.bhp th.k{width:.55in}.bhp td{border:3px solid #000;height:1.0in;vertical-align:top;padding:5px 6px;position:relative}'+
+  '.bhp td.l{border:0;padding:0;vertical-align:middle;text-align:center}.bhp td.l span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);font-weight:700;font-size:12.5pt;white-space:nowrap}'+
+  '.bhp .tl{display:flex;flex-wrap:wrap;gap:2px 5px}.bhp .tl svg{width:24px;height:22px}.bhp .tot{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);width:34px;height:34px;border:2px solid #000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15pt}'+
+  '.bhp h2{text-align:center;font-size:21pt;margin:.06in 0 0;font-weight:700}.bhp .ln{border-bottom:3px solid #000;height:.34in;margin:0 .25in 0 .7in;font-size:14pt;display:flex;align-items:flex-end;padding:0 4px 2px;white-space:nowrap;overflow:hidden}';
+ var h='<div class="bhp"><div class="hd"><div class="hl"><i>Name</i><b>'+esc(child)+'</b></div><div class="hl"><i>Date</i><b>'+esc(bhMD(w)+' – '+bhMD(addDays(w,4)))+'</b></div></div>';
+ h+='<table><thead><tr><th class="k"></th>'+BH_DAYS.map(function(x,i){return '<th>'+x[1]+'<small>'+bhMD(addDays(w,i))+'</small></th>';}).join('')+'</tr></thead><tbody>';
+ bhRows().forEach(function(r){h+='<tr><td class="l"><span>'+esc(r.l)+'</span></td>'+BH_DAYS.map(function(x){var n=bhN(doc,r.k,x[0]);return '<td>'+(n?'<div class="tl">'+bhMarks(n,true)+'</div><div class="tot">'+n+'</div>':'')+'</td>';}).join('')+'</tr>';});
+ h+='</tbody></table><h2>Notes</h2>';for(var i=0;i<nl;i++)h+='<div class="ln">'+esc(lines[i]||'')+'</div>';h+='</div>';
+ return {css:css,body:h,title:'Behavior tally – '+child+' – '+bhMD(w)};}
+function bhDocHtml(P){return '<!doctype html><html><head><meta charset="utf-8"><title>'+esc(P.title)+'</title><style>'+P.css+'</style></head><body>'+P.body+'</body></html>';}
+function bhPrintHere(P){if(!P)return;var po=$('#printout');po.innerHTML='<style>'+P.css+'@media print{#printout{font-size:inherit}}</style>'+P.body;BH.lastPrint.mode='printout';
+ setTimeout(function(){window.print();setTimeout(function(){po.innerHTML='';},1500);},60);}
+function bhPrint(){var child=bhKid(),w=bhWeek();if(!child)return;var P=bhPrintHtml(child,w);BH.printHtml=P;BH.lastPrint={child:child,week:w,at:Date.now(),mode:'',html:bhDocHtml(P)};
+ if(rlIsTouch()){var s=SM.behavior,sh=$('#sheet');FORM={s:s,mode:'bhprint',f:{}};
+  sh.setAttribute('style',vars(s));sh.innerHTML='<div class="sh-h"><div class="badge">'+ic('print')+'</div><h2>Ready to print</h2><button class="x" data-act="close" aria-label="Close">×</button></div>'+
+   '<div class="sh-b"><p><b>'+esc(child)+'</b> · '+esc(bhRange(w))+'</p><p class="hint">Tap Print, then choose your printer — or use Share in that screen to save it as a PDF.</p></div>'+
+   '<div class="sh-f"><span class="grow"></span><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-bhprintgo="1">'+ic('print')+' Print</button></div>';
+  sh.classList.add('on');sh.setAttribute('aria-hidden','false');$('#shade').classList.add('on');document.body.style.overflow='hidden';document.body.classList.add('sheeton');BH.lastPrint.mode='sheet';return;}
+ var old=$('#bhprintf');if(old)old.remove();var f=document.createElement('iframe');f.id='bhprintf';f.title='Print';f.setAttribute('aria-hidden','true');
+ f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+ f.onload=function(){var fire=function(){try{f.contentWindow.focus();f.contentWindow.print();BH.lastPrint.mode='dialog';}catch(x){bhPrintHere(P);}};
+  try{var fd=f.contentDocument;(fd&&fd.fonts&&fd.fonts.ready?fd.fonts.ready:Promise.resolve()).then(function(){setTimeout(fire,80);});}catch(x){fire();}};
+ f.srcdoc=BH.lastPrint.html;document.body.appendChild(f);}
+
 /* ---------- toast ---------- */
 var _tt=null;function toast(msg,undo){var t=$('#toast');t.innerHTML='<span>'+esc(msg)+'</span>'+(undo?'<button>Undo</button>':'');t.classList.add('on');clearTimeout(_tt);
  if(undo)t.querySelector('button').onclick=function(){t.classList.remove('on');undo();};_tt=setTimeout(function(){t.classList.remove('on');},undo?6000:2600);}
@@ -1182,6 +1322,7 @@ var _tt=null;function toast(msg,undo){var t=$('#toast');t.innerHTML='<span>'+esc
 /* ---------- events ---------- */
 document.addEventListener('click',function(e){var t=e.target,el;
  if(libClick(e,t))return;
+ if(bhClick(e,t))return;
  if((el=t.closest('[data-tog]'))){e.stopPropagation();var d=DB[el.getAttribute('data-tog')];if(!d)return;var s=SM[d.sec],k=s.checkKey;d=JSON.parse(JSON.stringify(d));d.f[k]=!d.f[k];if(d.f[k])d.f.doneAt=Date.now();save(d);
   if(s.id==='todo'&&d.f[k])toast('Done ✓ — moved to Done',function(){var x=JSON.parse(JSON.stringify(DB[d.id]));x.f[k]=false;save(x);});return;}
  if((el=t.closest('[data-top]'))){var i=+el.getAttribute('data-top'),dd=dashDoc();dd.f=dd.f||{};noteSave();dd=dashDoc();var tp=dd.f.top||[{},{},{}];tp[i]=tp[i]||{};tp[i].done=!tp[i].done;dd.f.top=tp;save(dd,true);
@@ -1190,7 +1331,7 @@ document.addEventListener('click',function(e){var t=e.target,el;
  if((el=t.closest('[data-edit]'))){var dd2=DB[el.getAttribute('data-edit')];openForm(dd2?dd2.sec:'sub',el.getAttribute('data-edit'));return;}
  if((el=t.closest('[data-go]'))){go(el.getAttribute('data-go'));return;}
  if((el=t.closest('[data-cf]'))){var p=el.getAttribute('data-cf').split('|');UI['cf_'+p[0]]=p[1];saveUI();render();return;}
- if((el=t.closest('[data-kid]'))){var q=el.getAttribute('data-kid').split('|');UI['cf_'+q[0]]=q[1];saveUI();closeSheet();go(q[0]);return;}
+ if((el=t.closest('[data-kid]'))){var q=el.getAttribute('data-kid').split('|');UI['cf_'+q[0]]=q[1];if(q[0]==='behavior')UI.bhKid=q[1];saveUI();closeSheet();go(q[0]);return;}
  if((el=t.closest('[data-cal]'))){var n=+el.getAttribute('data-cal');if(!n){UI.calYM=today().slice(0,7);UI.calSel=today();}else{var ym=UI.calYM||today().slice(0,7),dt=new Date(+ym.slice(0,4),+ym.slice(5,7)-1+n,1);UI.calYM=iso(dt).slice(0,7);UI.calSel='';}saveUI();render();return;}
  if((el=t.closest('[data-day]'))){var k2=el.getAttribute('data-day');UI.calSel=UI.calSel===k2?'':k2;if(k2.slice(0,7)!==(UI.calYM||today().slice(0,7)))UI.calYM=k2.slice(0,7);saveUI();render();return;}
  if((el=t.closest('[data-wk]'))){var w=+el.getAttribute('data-wk');UI.wk=w?addDays(UI.wk||monday(),w):monday();saveUI();if(route().sub==='w')go('weekly');else render();return;}
@@ -1217,5 +1358,5 @@ window.addEventListener('pagehide',function(){if(_tNote)noteSave();});
 /* ---------- boot ---------- */
 render();if(K)load();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
-window.PREK={lib:LIB,rl:RL,DB:function(){return DB;},OUT:function(){return OUT;},load:load,flush:flush,save:save,removeDoc:removeDoc};
+window.PREK={bh:BH,bhFind:bhFind,bhTodayTotal:bhTodayTotal,lib:LIB,rl:RL,DB:function(){return DB;},OUT:function(){return OUT;},load:load,flush:flush,save:save,removeDoc:removeDoc};
 })();
