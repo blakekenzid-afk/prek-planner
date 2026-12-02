@@ -979,13 +979,13 @@ document.addEventListener('dragstart',function(e){if(route().sec!=='lib')return;
  try{e.dataTransfer.clearData();}catch(x){}e.dataTransfer.setData('application/x-prek-rl',keys.join('\n'));e.dataTransfer.effectAllowed='move';
  try{var g=c.querySelector('.rlcv')||c;e.dataTransfer.setDragImage(g,20,20);}catch(x){}
  document.body.classList.add('rlmoving');if(keys.length>1)$$('.rlc.sel').forEach(function(x){x.classList.add('dragging');});else c.classList.add('dragging');});
-document.addEventListener('dragend',function(){RLDRAG=null;document.body.classList.remove('rlmoving');$$('.dragging,.rldrop').forEach(function(x){x.classList.remove('dragging');x.classList.remove('rldrop');});clearTimeout(_rlHov);});
+document.addEventListener('dragend',function(){RLDRAG=null;document.body.classList.remove('rlmoving');$$('.dragging,.rlhot').forEach(function(x){x.classList.remove('dragging');x.classList.remove('rlhot');});clearTimeout(_rlHov);});
 function rlDropTarget(t){return t&&t.closest?t.closest('[data-rldrop]'):null;}
 document.addEventListener('dragover',function(e){if(!RLDRAG)return;var dt=rlDropTarget(e.target);if(!dt)return;e.preventDefault();e.dataTransfer.dropEffect='move';
- if(!dt.classList.contains('rldrop')){$$('.rldrop').forEach(function(x){x.classList.remove('rldrop');});dt.classList.add('rldrop');clearTimeout(_rlHov);
+ if(!dt.classList.contains('rlhot')){$$('.rlhot').forEach(function(x){x.classList.remove('rlhot');});dt.classList.add('rlhot');clearTimeout(_rlHov);
   var id=dt.getAttribute('data-rldrop');if(dt.classList.contains('rln')&&rlKids()[id]&&!(UI.rlOpen2||{})[id])_rlHov=setTimeout(function(){UI.rlOpen2=UI.rlOpen2||{};UI.rlOpen2[id]=1;saveUI();var sd=$('.rlside');if(sd)sd.innerHTML=rlSideHtml();},800);}},true);
 document.addEventListener('drop',function(e){if(!RLDRAG)return;var dt=rlDropTarget(e.target),keys=RLDRAG;e.preventDefault();e.stopImmediatePropagation();RLDRAG=null;document.body.classList.remove('rlmoving');
- $$('.dragging,.rldrop').forEach(function(x){x.classList.remove('dragging');x.classList.remove('rldrop');});if(!dt)return;rlMoveTo(keys,dt.getAttribute('data-rldrop'));},true);
+ $$('.dragging,.rlhot').forEach(function(x){x.classList.remove('dragging');x.classList.remove('rlhot');});if(!dt)return;rlMoveTo(keys,dt.getAttribute('data-rldrop'));},true);
 
 /* ---------- v8: press-and-hold drag on phones/tablets + "Drop into…" tray ---------- */
 /* touch: hold a card ~0.4 s -> it lifts, a tray of folders slides up; drag onto a folder (tray, sidebar row or sub-folder chip) to move it. A quick swipe still scrolls. */
@@ -1000,7 +1000,7 @@ function rlTrayHtml(keys){var k=rlKids(),root=rlRoot(),items=keys.map(rlFind).fi
 function rlTrayOpen(keys){rlTrayClose(true);if(!RL.data)return null;var t=document.createElement('div');t.id='rltray';t.className='rltray';t.setAttribute('role','dialog');t.setAttribute('aria-label','Drop into a folder');t.setAttribute('style',vars(SM.lib));
  t.innerHTML=rlTrayHtml(keys);document.body.appendChild(t);void t.offsetWidth;t.classList.add('on');return t;}
 function rlTrayClose(now){var t=$('#rltray');if(!t)return;t.removeAttribute('id');t.classList.remove('on');if(now)t.remove();else setTimeout(function(){t.remove();},260);}
-function rlDropHover(dt){if(dt&&dt.classList.contains('rldrop'))return;$$('.rldrop').forEach(function(x){x.classList.remove('rldrop');});clearTimeout(_rlHov);if(!dt)return;dt.classList.add('rldrop');
+function rlDropHover(dt){if(dt&&dt.classList.contains('rlhot'))return;$$('.rlhot').forEach(function(x){x.classList.remove('rlhot');});clearTimeout(_rlHov);if(!dt)return;dt.classList.add('rlhot');
  var id=dt.getAttribute('data-rldrop');if(dt.classList.contains('rln')&&rlKids()[id]&&!(UI.rlOpen2||{})[id])_rlHov=setTimeout(function(){UI.rlOpen2=UI.rlOpen2||{};UI.rlOpen2[id]=1;saveUI();var sd=$('.rlside');if(sd)sd.innerHTML=rlSideHtml();},800);}
 /* gently scroll the tray list (or the sidebar on tablets) when the finger/mouse sits near its top or bottom edge */
 function rlEdgeScroll(x,y){var lists=[$('#rltray .rltrl')];if(rlSideVisible())lists.push($('.rlside'));lists.forEach(function(l){if(!l||l.scrollHeight<=l.clientHeight+2)return;var r=l.getBoundingClientRect();if(x<r.left||x>r.right||y<r.top-30||y>r.bottom+30)return;
@@ -1020,7 +1020,7 @@ function rlHoldStart(){var c=RLT8.card;if(!c||!c.isConnected)return rlHoldReset(
 function rlGhostAt(x,y){if(RLT8.ghost)RLT8.ghost.style.transform='translate('+(x-44)+'px,'+(y-96)+'px) rotate(-3deg)';}
 function rlDragEnd(drop){var keys=RLT8.keys,dt=drop?rlTouchTarget(RLT8.x,RLT8.y):null;RLT8.on=false;RLT8.keys=null;cancelAnimationFrame(RLT8.raf);RLT8.raf=0;clearTimeout(_rlHov);
  if(RLT8.ghost){RLT8.ghost.remove();RLT8.ghost=null;}document.body.classList.remove('rlmoving','rltouchdrag','rlholding');
- $$('.dragging,.rldrop,.rllift,.rlpress').forEach(function(x){x.classList.remove('dragging','rldrop','rllift','rlpress');});RLT8.card=null;RLT8.eatClick=Date.now();
+ $$('.dragging,.rlhot,.rllift,.rlpress').forEach(function(x){x.classList.remove('dragging','rlhot','rllift','rlpress');});RLT8.card=null;RLT8.eatClick=Date.now();
  /* held still and let go: keep the tray up so she can tap a folder */
  if(drop&&!dt&&!RLT8.moved&&keys&&$('#rltray')){RLT8.tapKeys=keys;return;}
  rlTrayClose();if(dt&&keys)rlMoveTo(keys,dt.getAttribute('data-rldrop'));}

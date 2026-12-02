@@ -571,7 +571,7 @@ body.rldrag .rlmain{outline:2.5px dashed color-mix(in srgb,var(--d) 60%,transpar
 /* dragging onto folders */
 .rlc.dragging{opacity:.45}
 body.rlmoving .rlside .rln[data-rldrop]>.rlnb,body.rlmoving .rlsubc{outline:1.5px dashed color-mix(in srgb,var(--d) 45%,transparent);outline-offset:-2px}
-.rln.rldrop>.rlnb,.rlsubc.rldrop{background:#CFE5C6!important;outline:2.5px solid #3E6B35!important;outline-offset:-2px}
+.rln.rlhot>.rlnb,.rlsubc.rlhot{background:#CFE5C6!important;outline:2.5px solid #3E6B35!important;outline-offset:-2px}
 /* sheets: Use this week / Move to / Print */
 .wkwhat{display:flex;align-items:center;gap:12px;margin:0 0 14px}
 .wkwhat b{font-size:15.5px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -643,6 +643,6 @@ body.rltouchdrag{overscroll-behavior:none}
 .rltrf .mvn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rltrf em{font-style:normal;font-size:12px;font-weight:700;color:var(--d);opacity:.8}
 .rltrf.here{opacity:.55;cursor:default;background:transparent}
-.rltrf.rldrop{background:#CFE5C6!important;outline:2.5px solid #3E6B35;outline-offset:-2px;transform:scale(1.015)}
+.rltrf.rlhot{background:#CFE5C6!important;outline:2.5px solid #3E6B35;outline-offset:-2px;transform:scale(1.015)}
 body.rltouchdrag .rlside .rln[data-rldrop]>.rlnb,body.rltouchdrag .rlsubc{outline:1.5px dashed color-mix(in srgb,var(--d) 45%,transparent);outline-offset:-2px}
 .rltrf[style*="--dep:0;"],.rltrf[style$="--dep:0"]{font-weight:700}
