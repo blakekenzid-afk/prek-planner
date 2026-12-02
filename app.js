@@ -953,10 +953,12 @@ function rlMoveTo(keys,to,quiet){var F=rlFolders();if(!F[to])return Promise.reso
  if(!moved.length){if(!quiet)toast(skip?'Already in '+rlNice(F[to].n):'Nothing to move');return Promise.resolve();}
  rlCacheSave();closeSheet();rlSelClear(true);render();
  if(!quiet)toast((moved.length>1?moved.length+' moved to ':'Moved to ')+rlNice(F[to].n)+' ✓',function(){rlMoveBack(moved);});
- var chain=Promise.resolve();
- moved.filter(function(m){return m.k==='d';}).forEach(function(m){chain=chain.then(function(){return api('rlMove',[m.id,to]).then(function(r){
-   if(r&&r.id){var x=(RL.data.files||[]).filter(function(f){return f.id===m.id;})[0];if(x){x.p=r.p||to;if(r.t)x.t=r.t;}return;}throw r||'move';}).catch(function(e){fail++;
-   var x=(RL.data.files||[]).filter(function(f){return f.id===m.id;})[0];if(x)x.p=m.from;console.warn('rlMove',e);});});});
+ /* one Drive move at a time, in order (so Undo can never land before the move it undoes); a reply only updates the card if no newer move of that file was asked for since */
+ RL.mvSeq=RL.mvSeq||{};var chain=RL.mvQ||Promise.resolve();
+ moved.filter(function(m){return m.k==='d';}).forEach(function(m){var seq=RL.mvSeq[m.id]=(RL.mvSeq[m.id]||0)+1;chain=chain.then(function(){return api('rlMove',[m.id,to]).then(function(r){
+   if(r&&r.id){var x=(RL.data.files||[]).filter(function(f){return f.id===m.id;})[0];if(x&&RL.mvSeq[m.id]===seq){x.p=r.p||to;if(r.t)x.t=r.t;}return;}throw r||'move';}).catch(function(e){fail++;
+   var x=(RL.data.files||[]).filter(function(f){return f.id===m.id;})[0];if(x&&RL.mvSeq[m.id]===seq)x.p=m.from;console.warn('rlMove',e);});});});
+ RL.mvQ=chain.catch(function(){});
  return chain.then(function(){rlCacheSave();if(fail){toast(fail===1&&moved.length===1?'Couldn’t move that file — try again in a moment':'Couldn’t move '+fail+' of them — try again in a moment');render();}});}
 function rlMoveBack(moved){var byTo={};moved.forEach(function(m){if(m.from)(byTo[m.from]=byTo[m.from]||[]).push(m.key);});
  var chain=Promise.resolve();Object.keys(byTo).forEach(function(to){chain=chain.then(function(){return rlMoveTo(byTo[to],to,true);});});
