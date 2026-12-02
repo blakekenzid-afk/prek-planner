@@ -582,8 +582,8 @@ function rlCard(i,v){var t=RLT[i.g],col=rlColOf(i)?rlColName(i.col):(i.cat||''),
  var del='<button class="rldelb" data-rldel="'+esc(i.key)+'" aria-label="Delete '+esc(i.title)+'" title="Delete">'+ic('trash')+'</button>'+'<button class="rlmenub" data-rlmenu="'+esc(i.key)+'" aria-label="More for '+esc(i.title)+'" aria-haspopup="menu" aria-expanded="false" title="Use this week, move, print…"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>',sel=RL.sel[i.key]?' sel':'',selm=RL.sel[i.key]?'<span class="rlselm" aria-hidden="true">'+ic('check',3)+'</span>':'';
  var tags=(i.tags||[]).slice(0,4).map(function(x){return '<span class="rltag">#'+esc(x)+'</span>';}).join('');
  var meta=[col,i.k==='l'?i.host:(i.size?libSize(i.size):'')].filter(Boolean);
- if(v==='list')return '<div class="rlc rlrow'+sel+'" draggable="true" data-rlopen="'+esc(i.key)+'" role="button" tabindex="0"'+(sel?' aria-selected="true"':'')+'><span class="rlcv">'+rlCover(i,v)+selm+'</span><span class="rlb"><b class="rlt">'+esc(i.title)+'</b><span class="rlm">'+badge+meta.map(function(m){return '<span>'+esc(m)+'</span>';}).join('<i>·</i>')+'</span>'+(tags?'<span class="rltags">'+tags+'</span>':'')+'</span>'+star+del+'</div>';
- return '<div class="rlc'+sel+'" draggable="true" data-rlopen="'+esc(i.key)+'" role="button" tabindex="0"'+(sel?' aria-selected="true"':'')+' style="--tc:'+t.c+';--td:'+t.d+'"><span class="rlcv">'+rlCover(i,v)+star+del+selm+'</span><span class="rlb"><b class="rlt">'+esc(i.title)+'</b>'+
+ if(v==='list')return '<div class="rlc rlrow'+sel+'" draggable="'+(rlCoarse()?'false':'true')+'" data-rlopen="'+esc(i.key)+'" role="button" tabindex="0"'+(sel?' aria-selected="true"':'')+'><span class="rlcv">'+rlCover(i,v)+selm+'</span><span class="rlb"><b class="rlt">'+esc(i.title)+'</b><span class="rlm">'+badge+meta.map(function(m){return '<span>'+esc(m)+'</span>';}).join('<i>·</i>')+'</span>'+(tags?'<span class="rltags">'+tags+'</span>':'')+'</span>'+star+del+'</div>';
+ return '<div class="rlc'+sel+'" draggable="'+(rlCoarse()?'false':'true')+'" data-rlopen="'+esc(i.key)+'" role="button" tabindex="0"'+(sel?' aria-selected="true"':'')+' style="--tc:'+t.c+';--td:'+t.d+'"><span class="rlcv">'+rlCover(i,v)+star+del+selm+'</span><span class="rlb"><b class="rlt">'+esc(i.title)+'</b>'+
   (v==='mood'?'':(i.notes?'<span class="rlx">'+esc(first(i.notes,90))+'</span>':''))+(tags&&v!=='mood'?'<span class="rltags">'+tags+'</span>':'')+
   '<span class="rlm">'+badge+(meta.length?'<span class="rlmc">'+esc(meta.join(' · '))+'</span>':'')+'</span></span></div>';}
 function libRefreshList(){var el=$('#liblist');if(el){el.innerHTML=libRows();libThumbs();}}
@@ -986,6 +986,72 @@ document.addEventListener('dragover',function(e){if(!RLDRAG)return;var dt=rlDrop
   var id=dt.getAttribute('data-rldrop');if(dt.classList.contains('rln')&&rlKids()[id]&&!(UI.rlOpen2||{})[id])_rlHov=setTimeout(function(){UI.rlOpen2=UI.rlOpen2||{};UI.rlOpen2[id]=1;saveUI();var sd=$('.rlside');if(sd)sd.innerHTML=rlSideHtml();},800);}},true);
 document.addEventListener('drop',function(e){if(!RLDRAG)return;var dt=rlDropTarget(e.target),keys=RLDRAG;e.preventDefault();e.stopImmediatePropagation();RLDRAG=null;document.body.classList.remove('rlmoving');
  $$('.dragging,.rldrop').forEach(function(x){x.classList.remove('dragging');x.classList.remove('rldrop');});if(!dt)return;rlMoveTo(keys,dt.getAttribute('data-rldrop'));},true);
+
+/* ---------- v8: press-and-hold drag on phones/tablets + "Drop into…" tray ---------- */
+/* touch: hold a card ~0.4 s -> it lifts, a tray of folders slides up; drag onto a folder (tray, sidebar row or sub-folder chip) to move it. A quick swipe still scrolls. */
+var RLT8={on:false,keys:null,tm:0,pid:null,x0:0,y0:0,x:0,y:0,card:null,ghost:null,over:null,moved:false,raf:0,eatClick:0,lastTouch:0,mouse:false};
+function rlCoarse(){try{return matchMedia('(hover:none) and (pointer:coarse)').matches;}catch(e){return false;}}
+function rlSideVisible(){var s=$('.rlside');return !!(s&&s.offsetParent!==null&&getComputedStyle(s).display!=='none'&&s.getBoundingClientRect().width>0);}
+function rlTrayHtml(keys){var k=rlKids(),root=rlRoot(),items=keys.map(rlFind).filter(Boolean),cols={},h='';items.forEach(function(i){cols[rlColOf(i)]=1;});
+ var cur=Object.keys(cols).length===1?Object.keys(cols)[0]:'';
+ (function walk(pid,dep){(k[pid]||[]).forEach(function(f){var here=f.id===cur;h+='<div class="rltrf'+(here?' here':'')+'" style="--dep:'+dep+'"'+(here?'':' data-rldrop="'+f.id+'" role="button" tabindex="0"')+'><span class="rlfi">'+rlEmoji(f.n,dep)+'</span><span class="mvn">'+esc(rlNice(f.n))+'</span>'+(here?'<em>here now</em>':'')+'</div>';walk(f.id,dep+1);});})(root,0);
+ var i=items[0];
+ return '<div class="rltrh"><span class="wth">'+rlMini(i)+'</span><span class="rltrt"><b>Drop into…</b><small>'+esc(items.length>1?items.length+' resources':(i?i.title:''))+'</small></span><button class="btn" data-rltraycancel="1">Cancel</button></div><div class="rltrl">'+h+'</div>';}
+function rlTrayOpen(keys){rlTrayClose(true);if(!RL.data)return null;var t=document.createElement('div');t.id='rltray';t.className='rltray';t.setAttribute('role','dialog');t.setAttribute('aria-label','Drop into a folder');t.setAttribute('style',vars(SM.lib));
+ t.innerHTML=rlTrayHtml(keys);document.body.appendChild(t);void t.offsetWidth;t.classList.add('on');return t;}
+function rlTrayClose(now){var t=$('#rltray');if(!t)return;t.removeAttribute('id');t.classList.remove('on');if(now)t.remove();else setTimeout(function(){t.remove();},260);}
+function rlDropHover(dt){if(dt&&dt.classList.contains('rldrop'))return;$$('.rldrop').forEach(function(x){x.classList.remove('rldrop');});clearTimeout(_rlHov);if(!dt)return;dt.classList.add('rldrop');
+ var id=dt.getAttribute('data-rldrop');if(dt.classList.contains('rln')&&rlKids()[id]&&!(UI.rlOpen2||{})[id])_rlHov=setTimeout(function(){UI.rlOpen2=UI.rlOpen2||{};UI.rlOpen2[id]=1;saveUI();var sd=$('.rlside');if(sd)sd.innerHTML=rlSideHtml();},800);}
+/* gently scroll the tray list (or the sidebar on tablets) when the finger/mouse sits near its top or bottom edge */
+function rlEdgeScroll(x,y){var lists=[$('#rltray .rltrl')];if(rlSideVisible())lists.push($('.rlside'));lists.forEach(function(l){if(!l||l.scrollHeight<=l.clientHeight+2)return;var r=l.getBoundingClientRect();if(x<r.left||x>r.right||y<r.top-30||y>r.bottom+30)return;
+ var e=36,d=0;if(y<r.top+e)d=-Math.ceil((r.top+e-y)/4);else if(y>r.bottom-e)d=Math.ceil((y-(r.bottom-e))/4);
+ /* only after resting near the edge a moment, so just passing through the edge on the way in doesn't scroll */
+ if(!d){l._edgeT=0;return;}var now=Date.now();if(!l._edgeT)l._edgeT=now;if(now-l._edgeT<350)return;l.scrollTop+=Math.max(-18,Math.min(18,d));});}
+function rlEdgeLoop(){if(!RLT8.on){RLT8.raf=0;return;}rlEdgeScroll(RLT8.x,RLT8.y);var dt=rlTouchTarget(RLT8.x,RLT8.y);rlDropHover(dt);if(dt!==RLT8.over){RLT8.over=dt;if(dt&&navigator.vibrate)try{navigator.vibrate(6);}catch(e){}}RLT8.raf=requestAnimationFrame(rlEdgeLoop);}
+function rlTouchTarget(x,y){var el=document.elementFromPoint(x,y);if(!el)return null;if(el.closest('[data-rltraycancel]'))return null;var dt=rlDropTarget(el);return dt&&dt.closest('#rltray,.rlside,.rlsub')?dt:null;}
+function rlHoldReset(){clearTimeout(RLT8.tm);RLT8.tm=0;if(RLT8.card&&!RLT8.on)RLT8.card.classList.remove('rlpress');document.body.classList.remove('rlholding');}
+function rlHoldStart(){var c=RLT8.card;if(!c||!c.isConnected)return rlHoldReset();var key=c.getAttribute('data-rlopen');if(!rlFind(key))return rlHoldReset();
+ if(!RL.data){rlHoldReset();toast('Still loading your Drive folders — one moment');return;}
+ var keys=RL.sel[key]?rlSelKeys():[key];RLT8.on=true;RLT8.keys=keys;RLT8.moved=false;RLT8.over=null;rlMenuClose();
+ try{if(navigator.vibrate)navigator.vibrate(15);}catch(e){}
+ c.classList.remove('rlpress');document.body.classList.add('rlmoving','rltouchdrag');(keys.length>1?$$('.rlc.sel'):[c]).forEach(function(x){x.classList.add('dragging');});c.classList.add('rllift');
+ var g=document.createElement('div');g.className='rlghost';var cv=c.querySelector('.rlcv');g.innerHTML='<span class="rlgc">'+(cv?cv.innerHTML:'')+'</span>'+(keys.length>1?'<b>'+keys.length+'</b>':'');$$('button',g).forEach(function(b){b.remove();});
+ document.body.appendChild(g);RLT8.ghost=g;rlGhostAt(RLT8.x,RLT8.y);rlTrayOpen(keys);if(!RLT8.raf)RLT8.raf=requestAnimationFrame(rlEdgeLoop);}
+function rlGhostAt(x,y){if(RLT8.ghost)RLT8.ghost.style.transform='translate('+(x-44)+'px,'+(y-96)+'px) rotate(-3deg)';}
+function rlDragEnd(drop){var keys=RLT8.keys,dt=drop?rlTouchTarget(RLT8.x,RLT8.y):null;RLT8.on=false;RLT8.keys=null;cancelAnimationFrame(RLT8.raf);RLT8.raf=0;clearTimeout(_rlHov);
+ if(RLT8.ghost){RLT8.ghost.remove();RLT8.ghost=null;}document.body.classList.remove('rlmoving','rltouchdrag','rlholding');
+ $$('.dragging,.rldrop,.rllift,.rlpress').forEach(function(x){x.classList.remove('dragging','rldrop','rllift','rlpress');});RLT8.card=null;RLT8.eatClick=Date.now();
+ /* held still and let go: keep the tray up so she can tap a folder */
+ if(drop&&!dt&&!RLT8.moved&&keys&&$('#rltray')){RLT8.tapKeys=keys;return;}
+ rlTrayClose();if(dt&&keys)rlMoveTo(keys,dt.getAttribute('data-rldrop'));}
+document.addEventListener('pointerdown',function(e){if(e.pointerType!=='touch'&&e.pointerType!=='pen')return;RLT8.lastTouch=Date.now();
+ if(RLT8.on||route().sec!=='lib')return;var t=e.target;if(!t||!t.closest)return;var c=t.closest('.rlc[data-rlopen]');
+ if(!c||t.closest('button,a,input,textarea,select,[data-rlstar],[data-rldel],[data-rlmenu]'))return;
+ rlHoldReset();RLT8.card=c;RLT8.pid=e.pointerId;RLT8.x0=RLT8.x=e.clientX;RLT8.y0=RLT8.y=e.clientY;c.classList.add('rlpress');document.body.classList.add('rlholding');RLT8.tm=setTimeout(rlHoldStart,400);},true);
+document.addEventListener('pointermove',function(e){if(e.pointerId!==RLT8.pid)return;RLT8.x=e.clientX;RLT8.y=e.clientY;
+ if(RLT8.on){if(Math.abs(RLT8.x-RLT8.x0)+Math.abs(RLT8.y-RLT8.y0)>10)RLT8.moved=true;rlGhostAt(RLT8.x,RLT8.y);if(e.cancelable)e.preventDefault();return;}
+ if(RLT8.tm&&Math.abs(e.clientX-RLT8.x0)+Math.abs(e.clientY-RLT8.y0)>8)rlHoldReset();},{capture:true,passive:false});
+/* while dragging, stop the page from scrolling under the finger (iOS needs this on touchmove, not pointermove) */
+document.addEventListener('touchmove',function(e){if(RLT8.on){if(e.cancelable)e.preventDefault();var p=e.touches&&e.touches[0];if(p){RLT8.x=p.clientX;RLT8.y=p.clientY;if(Math.abs(RLT8.x-RLT8.x0)+Math.abs(RLT8.y-RLT8.y0)>10)RLT8.moved=true;rlGhostAt(RLT8.x,RLT8.y);}}},{passive:false});
+document.addEventListener('pointerup',function(e){if(e.pointerId!==RLT8.pid)return;RLT8.pid=null;if(RLT8.on){if(e.clientX||e.clientY){RLT8.x=e.clientX;RLT8.y=e.clientY;}rlDragEnd(true);}else rlHoldReset();},true);
+document.addEventListener('pointercancel',function(e){if(e.pointerId!==RLT8.pid)return;RLT8.pid=null;if(RLT8.on)rlDragEnd(false);else rlHoldReset();},true);
+/* no iOS/Android long-press menu or link preview on cards */
+document.addEventListener('contextmenu',function(e){var t=e.target;if((RLT8.on||RLT8.tm||Date.now()-RLT8.lastTouch<1500)&&t&&t.closest&&t.closest('.rlc[data-rlopen]'))e.preventDefault();},true);
+/* the click that follows a hold-drag must not open the card */
+document.addEventListener('click',function(e){if(RLT8.eatClick&&Date.now()-RLT8.eatClick<500&&e.target&&e.target.closest&&e.target.closest('.rlc[data-rlopen]')){RLT8.eatClick=0;e.preventDefault();e.stopImmediatePropagation();}},true);
+/* tray kept open after a still hold (and the mouse-drag tray): tap a folder or Cancel */
+document.addEventListener('click',function(e){var tr=$('#rltray');if(!tr||RLT8.on)return;var t=e.target;
+ if(t.closest&&t.closest('#rltray')){var dt=t.closest('[data-rldrop]');if(t.closest('[data-rltraycancel]')||dt){e.preventDefault();e.stopImmediatePropagation();var keys=RLT8.tapKeys;RLT8.tapKeys=null;rlTrayClose();if(dt&&keys)rlMoveTo(keys,dt.getAttribute('data-rldrop'));}return;}
+ if(RLT8.eatClick&&Date.now()-RLT8.eatClick<500)return;RLT8.tapKeys=null;rlTrayClose();},true);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#rltray')){if(RLT8.on)rlDragEnd(false);RLT8.tapKeys=null;rlTrayClose();}},true);
+/* a phone/tablet should never start the browser's own drag of a card (it would fight the hold-drag) */
+document.addEventListener('dragstart',function(e){var c=e.target&&e.target.closest&&e.target.closest('.rlc[data-rlopen]');if(c&&(RLT8.on||RLT8.tm||Date.now()-RLT8.lastTouch<1200)){e.preventDefault();e.stopImmediatePropagation();}},true);
+/* mouse drag on a narrow window (sidebar hidden): show the same tray to drop onto */
+document.addEventListener('dragstart',function(){if(!RLDRAG||rlSideVisible())return;var keys=RLDRAG;setTimeout(function(){if(RLDRAG===keys){rlTrayOpen(keys);RLT8.mouse=true;}},0);});
+document.addEventListener('dragover',function(e){if(RLDRAG&&RLT8.mouse)rlEdgeScroll(e.clientX,e.clientY);});
+document.addEventListener('dragend',function(){if(RLT8.mouse){RLT8.mouse=false;rlTrayClose();}});
+window.addEventListener('drop',function(){if(RLT8.mouse){RLT8.mouse=false;rlTrayClose();}},true);
+window.addEventListener('hashchange',function(){if(RLT8.on)rlDragEnd(false);RLT8.tapKeys=null;rlTrayClose(true);});
 
 /* the ⋯ menu on each card */
 function rlMenuClose(){var m=$('#rlmenu');if(m)m.remove();$$('.rlmenub[aria-expanded=true]').forEach(function(b){b.setAttribute('aria-expanded','false');});}
