@@ -38,7 +38,7 @@ function fmtT(t){if(!t)return '';var p=t.split(':'),h=+p[0],m=p[1];return (h%12|
 function first(s,n){s=String(s||'').replace(/\s+/g,' ').trim();return s.length>(n||90)?s.slice(0,(n||90)-1)+'…':s;}
 
 /* ---------- icons ---------- */
-var IC={
+var IC={play:'<path d="M8 5.5v13l11-6.5z"/>',
  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
  home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
  grid:'<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
@@ -421,7 +421,7 @@ function deleteForm(){if(FORM&&FORM.lib)return libDelete();var d=FORM.doc,s=FORM
  if(s.id==='sub'&&/^prek_sub_t\d+$/.test(d.id)){var old=DB[d.id]?JSON.parse(JSON.stringify(DB[d.id])):null;save({id:d.id,sec:'sub',hidden:true,f:{topic:d.f.topic,details:''}});
   toast('Deleted',function(){if(old)save(old);else removeDoc(d.id);});return;}
  var copy=JSON.parse(JSON.stringify(d));removeDoc(d.id);toast('Deleted',function(){save(copy);});}
-function closeSheet(nore){var sh=$('#sheet');if(!sh.classList.contains('on'))return;sh.classList.remove('on');sh.classList.remove('wide');sh.setAttribute('aria-hidden','true');$('#shade').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('sheeton');FORM=null;if(document.activeElement)document.activeElement.blur();}
+function closeSheet(nore){var sh=$('#sheet');if(!sh.classList.contains('on'))return;$$('.rlyt,.rlimp',sh).forEach(function(x){x.innerHTML='';});sh.classList.remove('on');sh.classList.remove('wide');sh.setAttribute('aria-hidden','true');$('#shade').classList.remove('on');document.body.style.overflow='';document.body.classList.remove('sheeton');FORM=null;if(document.activeElement)document.activeElement.blur();}
 
 /* ---------- Resource Library (v3, Raindrop-style) ----------
    Files live in Kenzi's school Google Drive folder "📚 Resource Library" (and its subfolders = collections).
@@ -458,7 +458,7 @@ function rlColName(id){var F=rlFolders();return F[id]?rlNice(F[id].n):'';}
 
 /* ---- types ---- */
 var RLT={pdf:{l:'PDF',c:'#F8D9D6',d:'#A2403B'},doc:{l:'Word',c:'#D8E6F8',d:'#2D5C98'},slides:{l:'Slides',c:'#FBE1C9',d:'#A0561C'},sheet:{l:'Sheets',c:'#D5EEDD',d:'#2C7449'},
- img:{l:'Pictures',c:'#E7DFF8',d:'#5B4B8A'},video:{l:'Videos',c:'#F7DBEA',d:'#953B67'},audio:{l:'Audio',c:'#D2F0EB',d:'#25756B'},zip:{l:'Zip',c:'#F8EDC4',d:'#86650F'},
+ img:{l:'Pictures',c:'#E7DFF8',d:'#5B4B8A'},video:{l:'Video',c:'#F7DBEA',d:'#953B67'},audio:{l:'Audio',c:'#D2F0EB',d:'#25756B'},zip:{l:'Zip',c:'#F8EDC4',d:'#86650F'},
  cut:{l:'Cut files',c:'#E0F1D2',d:'#4A7528'},link:{l:'Links',c:'#E9E3F6',d:'#5B4B8A'},other:{l:'Other',c:'#ECE8F2',d:'#5A5470'}};
 var RLT_ORDER=['pdf','doc','slides','sheet','img','video','audio','zip','cut','link','other'];
 function rlExt(n){var m=/\.([a-z0-9]{1,6})$/i.exec(String(n||''));return m?m[1].toLowerCase():'';}
@@ -491,10 +491,11 @@ function rlItems(){var out=[];
   out.push({k:'d',id:x.id,key:'d:'+x.id,title:rlTitle(x.n),name:x.n,mime:x.m,size:x.s,t:Date.parse(x.c||x.t)||0,col:x.p,th:x.th,v:x.v,own:x.own,g:g,badge:rlBadge(x.m,x.n,g),fav:!!m.fav,tags:m.tags||[],notes:m.notes||'',raw:x});});
  libDocs().forEach(function(d){var f=d.f||{};if(f.type==='file'){var mm=f.file||{},g2=libIsPdf(f)?'pdf':'img';
    out.push({k:'f',id:d.id,key:'f:'+d.id,title:f.title||mm.name||'File',name:mm.name||'',mime:mm.mime,size:mm.size,t:d.created||0,col:f.col||'',cat:f.cat||'',g:g2,badge:g2==='pdf'?'PDF':(rlExt(mm.name)||'IMG').toUpperCase(),fav:!!f.fav,tags:f.tags||[],notes:f.notes||'',file:mm,doc:d});}
-  else{var host=libHost(f.url);out.push({k:'l',id:d.id,key:'l:'+d.id,title:f.title||host||'Link',url:f.url,host:host,cover:f.cover||'',t:d.created||0,col:f.col||'',cat:f.cat||'',g:'link',badge:'LINK',fav:!!f.fav,tags:f.tags||[],notes:f.notes||'',doc:d});}});
+  else{var host=libHost(f.url),yv=ytVid(f.url);out.push({k:'l',id:d.id,key:'l:'+d.id,title:f.title||host||'Link',url:f.url,host:host,cover:f.cover||'',t:d.created||0,col:f.col||'',cat:f.cat||'',g:yv?'video':'link',badge:yv?'▶ VIDEO':'LINK',yt:yv,fav:!!f.fav,tags:f.tags||[],notes:f.notes||'',doc:d});}});
  rlMarkDups(out);return out;}
 /* v5: duplicates = same Drive md5Checksum when known, else same name + same size (>0); links = same address */
 function rlDupKey(i){if(i.k==='d'){if(i.raw&&i.raw.h)return 'h:'+i.raw.h;return i.size>0?'n:'+String(i.name).toLowerCase()+'|'+i.size:'';}
+ if(i.k==='l'&&i.yt)return 'yt:'+i.yt;
  if(i.k==='l'){var u=String(libNormUrl(i.url)||i.url||'').toLowerCase().replace(/^https?:\/\/(www\.)?/,'').replace(/[\/#?]+$/,'');return u?'u:'+u:'';}
  if(i.k==='f'&&i.file&&i.file.size)return 'n:'+String(i.name).toLowerCase()+'|'+i.file.size;return '';}
 function rlMarkDups(out){var g={};out.forEach(function(i){var k=rlDupKey(i);i.dk=k;if(k)(g[k]=g[k]||[]).push(i);});
@@ -573,6 +574,7 @@ function libRows(){var c=UI.rlCol||'',F=rlFolders(),a=rlFiltered(),scope=rlScope
 function rlCover(i,v){
  if(i.k==='d'){var s=RL.th64[i.id];if(s)return '<img alt="" src="'+s+'" data-rlth="'+i.id+'">';if(i.th&&!RL.thBad[i.id])return '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(i.th)+'" data-rlth="'+i.id+'">';return rlIconTile(i.g,i.badge);}
  if(i.k==='f'){var key=i.file&&i.file.key;if(i.g==='img')return '<span class="rlold" data-thumb="'+esc(key||'')+'">'+(LIB.thumbs[key]?'<img alt="" src="'+LIB.thumbs[key]+'">':'')+rlIconTile('img',i.badge)+'</span>';return rlIconTile('pdf','PDF');}
+ if(i.yt)return RL.thBad[i.id]?rlIconTile('video','VIDEO'):'<img alt="" loading="lazy" class="rlytimg" src="https://i.ytimg.com/vi/'+esc(i.yt)+'/mqdefault.jpg" data-rlcover="'+i.id+'"><span class="rlplay" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>';
  if(i.cover&&!RL.thBad[i.id])return '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(i.cover)+'" data-rlcover="'+i.id+'">';
  return '<span class="rlsite">'+(i.host?'<img alt="" src="https://www.google.com/s2/favicons?domain='+encodeURIComponent(i.host)+'&amp;sz=128" onerror="this.remove()">':'')+'<b>'+esc((i.host||i.title||'?').charAt(0).toUpperCase())+'</b><small>'+esc(i.host||'')+'</small></span>';}
 function rlCard(i,v){var t=RLT[i.g],col=rlColOf(i)?rlColName(i.col):(i.cat||''),star='<button class="rlstar'+(i.fav?' on':'')+'" data-rlstar="'+esc(i.key)+'" aria-label="'+(i.fav?'Remove from favorites':'Add to favorites')+'" aria-pressed="'+i.fav+'">'+ic('star')+'</button>';
@@ -589,7 +591,7 @@ function libRefreshList(){var el=$('#liblist');if(el){el.innerHTML=libRows();lib
 /* ---- thumbnails: Drive's own picture link first; if it has expired or is blocked, ask the planner server for a copy ---- */
 document.addEventListener('error',function(e){var im=e.target;if(!im||im.tagName!=='IMG')return;var id=im.getAttribute('data-rlth');
  if(id){if(RL.th64[id]&&im.src===RL.th64[id])return rlThumbGone(im,id);rlThumbFetch(id,im);return;}
- var lc=im.getAttribute('data-rlcover');if(lc){RL.thBad[lc]=1;var it=rlFind('l:'+lc);if(it&&im.parentNode)im.outerHTML=rlCover(it);}},true);
+ var lc=im.getAttribute('data-rlcover');if(lc){RL.thBad[lc]=1;var it=rlFind('l:'+lc);if(it&&im.parentNode){var pl=im.parentNode.querySelector('.rlplay');if(pl)pl.remove();im.outerHTML=rlCover(it);}}},true);
 function rlThumbGone(im,id){RL.thBad[id]=1;var it=rlFind('d:'+id);if(it&&im.parentNode)im.outerHTML=rlIconTile(it.g,it.badge);}
 function rlThumbFetch(id,im){var it=rlFind('d:'+id);if(!it)return;var ck='rt:'+id+'|'+(it.raw&&it.raw.t||'');
  lget(ck).then(function(v){if(v){RL.th64[id]=v;rlThumbSet(id,v);return;}RL.thQ.push({id:id,ck:ck});rlThumbPump();});}
@@ -629,9 +631,11 @@ function rlOpen(key){var i=rlFind(key);if(!i){toast('That item was removed');ret
  var big=i.k==='d'?(RL.th64[i.id]&&!i.th?'<img alt="" src="'+RL.th64[i.id]+'">':i.th&&!RL.thBad[i.id]?'<img alt="" src="'+esc(String(i.th).replace(/=s\d+$/,'=s1000'))+'" data-rlth="'+i.id+'">':rlIconTile(i.g,i.badge)):rlCover(i);
  var info='<div class="rlinfo"><span class="rlbadge" style="--tc:'+t.c+';--td:'+t.d+'">'+esc(i.badge)+'</span>'+(path?'<span>'+ic('folder')+esc(path)+'</span>':'')+(i.size?'<span>'+libSize(i.size)+'</span>':'')+(i.k==='l'?'<span>'+esc(i.host)+'</span>':'')+'</div>';
  var tags=(i.tags||[]).map(function(x){return '<span class="rltag">#'+esc(x)+'</span>';}).join('');
- var body='<div class="rlprev'+(i.g==='img'||i.g==='video'?' pic':'')+'" style="--tc:'+t.c+'">'+big+'</div>'+info+(tags?'<div class="rltags">'+tags+'</div>':'')+(i.notes?'<p class="rlnotes">'+esc(i.notes)+'</p>':'');
+ if(i.yt)big='<div class="rlyt" data-ytv="'+esc(i.yt)+'"><iframe src="'+ytEmbed(i.yt)+'" title="'+esc(i.title)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+ var body='<div class="rlprev'+(i.yt?' ytp':i.g==='img'||i.g==='video'?' pic':'')+'" style="--tc:'+t.c+'">'+big+'</div>'+info+(tags?'<div class="rltags">'+tags+'</div>':'')+(i.notes?'<p class="rlnotes">'+esc(i.notes)+'</p>':'');
  var foot='<button class="btn rlib" data-rledit="'+esc(i.key)+'" aria-label="Edit">'+ic('pen')+'<span class="bl">Edit</span></button><button class="rlstar big'+(i.fav?' on':'')+'" data-rlstar="'+esc(i.key)+'" aria-label="'+(i.fav?'Remove from favorites':'Add to favorites')+'">'+ic('star')+'</button><span class="grow"></span>';
  if(i.k==='d'){foot+=(i.size&&i.size<=RL_DLMAX||/google-apps/.test(i.mime)?'<button class="btn rlib" data-rldl="'+i.id+'" aria-label="Download">'+ic('dl')+'<span class="bl">Download</span></button>':'')+'<a class="btn pri" href="'+esc(i.v||('https://drive.google.com/file/d/'+i.id+'/view'))+'" target="_blank" rel="noopener">Open in Drive</a>';}
+ else if(i.yt)foot+='<a class="btn pri" href="https://www.youtube.com/watch?v='+esc(i.yt)+'" target="_blank" rel="noopener">Open on YouTube</a>';
  else foot+='<a class="btn pri" href="'+esc(libNormUrl(i.url)||'#')+'" target="_blank" rel="noopener">Open website</a>';
  FORM={s:SM.lib,lib:1,view:1,rl:i.key,id:i.id,f:{}};
  rlSheet(i.title,body,foot,true);}
@@ -758,10 +762,12 @@ function libReadForm(){var f=FORM.f;f.title=$('#l_title').value.trim();if($('#l_
 function libSave(){var m=FORM&&FORM.mode;if(m==='upload')return rlUploadGo();if(m==='dedit')return rlEditSave();if(m==='newcol')return rlNewColSave();if(m==='rencol')return rlRenColSave();
  var f=libReadForm();$$('.fld.err',$('#sheet')).forEach(function(e){e.classList.remove('err');});
  if(f.type!=='file'){var u=libNormUrl(f.url);if(!u){var e=$('[data-f="url"]',$('#sheet'));if(e)e.classList.add('err');toast('Please add the website address (like abcya.com)');return;}
+  var yp=ytParse(u);if(!FORM.doc&&yp&&yp.list&&!yp.mix){var col0=f.col||'',tg0=f.tags||[];if(yp.v)return ytChoose(yp,u,col0,tg0);return ytImport(yp.list,col0,tg0);}
+  if(!FORM.doc&&yp&&yp.v){var have=ytHave(yp.v);if(have){closeSheet();rlRevealItem(have);toast('That video is already in your library');return;}u='https://www.youtube.com/watch?v='+yp.v;}
   var changed=!FORM.doc||FORM.doc.f.url!==u;f.url=u;if(changed)delete f.cover;var needTitle=!f.title;if(!f.title)f.title=libHost(u);var d=libCommit(f);if(changed||needTitle)rlLinkInfo(d.id,needTitle);return;}
  libCommit(f);}
 function libCommit(f){var doc=FORM.doc?JSON.parse(JSON.stringify(FORM.doc)):{id:'prek_lib_'+uid(),sec:'lib'};var isNew=!FORM.doc;doc.f=f;closeSheet();var d=save(doc);toast(isNew?'Saved to your library ✓':'Updated ✓');return d;}
-function rlLinkInfo(id,setTitle){var d=DB[id];if(!d)return;api('rlOg',[d.f.url]).then(function(o){var x=DB[id];if(!x||!o)return;x=JSON.parse(JSON.stringify(x));var ch=false;
+function rlLinkInfo(id,setTitle){var d=DB[id];if(!d)return;var yv=ytVid(d.f.url);if(yv)return ytTitle(id,yv,setTitle);api('rlOg',[d.f.url]).then(function(o){var x=DB[id];if(!x||!o)return;x=JSON.parse(JSON.stringify(x));var ch=false;
   if(o.img&&/^https?:/i.test(o.img)){x.f.cover=o.img;ch=true;}
   if(setTitle&&o.title){var tt=o.title.replace(/&amp;/g,'&').replace(/&bull;/g,'•').replace(/&#39;|&rsquo;/g,'’').replace(/&quot;/g,'"').replace(/\s+/g,' ').trim().slice(0,90);if(tt){x.f.title=tt;ch=true;}}
   if(ch){save(x,true);rlRerender();}}).catch(function(){});}
@@ -828,10 +834,73 @@ function libClick(e,t){var el;
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='libq'){UI.libQ=e.target.value;UI.rlMore=0;saveUI();libRefreshList();}});
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='rlsort'){UI.rlSort=e.target.value;saveUI();libRefreshList();}});
 /* drag files from the computer onto the library page (or onto the upload box) */
-document.addEventListener('dragover',function(e){if(route().sec!=='lib'||!e.dataTransfer||Array.prototype.indexOf.call(e.dataTransfer.types||[],'Files')<0)return;e.preventDefault();document.body.classList.add('rldrag');});
+document.addEventListener('dragover',function(e){if(route().sec!=='lib'||!e.dataTransfer)return;var ty=Array.prototype.slice.call(e.dataTransfer.types||[]);if(ty.indexOf('Files')<0&&!(ty.indexOf('text/uri-list')>=0&&!FORM))return;e.preventDefault();document.body.classList.add('rldrag');});
 document.addEventListener('dragleave',function(e){if(!e.relatedTarget)document.body.classList.remove('rldrag');});
-document.addEventListener('drop',function(e){document.body.classList.remove('rldrag');if(route().sec!=='lib'||!e.dataTransfer||!e.dataTransfer.files||!e.dataTransfer.files.length)return;e.preventDefault();
+document.addEventListener('drop',function(e){document.body.classList.remove('rldrag');if(route().sec!=='lib'||!e.dataTransfer)return;
+ if((!e.dataTransfer.files||!e.dataTransfer.files.length)&&!FORM){var du=(e.dataTransfer.getData('text/uri-list')||e.dataTransfer.getData('text/plain')||'').split(/\r?\n/).filter(function(x){return x&&x.charAt(0)!=='#';})[0];if(du&&libNormUrl(du.trim())){e.preventDefault();rlQuickAdd(du.trim());}return;}
+ if(!e.dataTransfer.files||!e.dataTransfer.files.length)return;e.preventDefault();
  if(FORM&&FORM.mode==='upload'){if(!FORM.busy)rlAddFiles(e.dataTransfer.files);}else if(!FORM)rlUploadForm(e.dataTransfer.files);});
+
+/* ---------- YouTube (v6): video links become video cards that play inside the planner; playlist links import every video ---------- */
+function ytParse(u){u=libNormUrl(u);if(!u)return null;var x;try{x=new URL(u);}catch(e){return null;}
+ var h=x.hostname.replace(/^(www|m|music)\./,''),v='',list=x.searchParams.get('list')||'',m;
+ if(h==='youtu.be')v=x.pathname.slice(1).split('/')[0];
+ else if(h==='youtube.com'||h==='youtube-nocookie.com'){if(x.pathname==='/watch')v=x.searchParams.get('v')||'';else if((m=/^\/(shorts|embed|live|v)\/([^\/?#]+)/.exec(x.pathname)))v=m[2];else if(x.pathname!=='/playlist')list=list&&x.pathname.indexOf('/@')!==0&&x.pathname.indexOf('/channel')!==0?list:'';}
+ else return null;
+ if(v&&!/^[A-Za-z0-9_-]{11}$/.test(v))v='';if(list&&!/^[A-Za-z0-9_-]{2,64}$/.test(list))list='';if(v==='videoseries')v='';
+ if(!v&&!list)return null;
+ return {v:v,list:list,mix:/^(RD|UL)/.test(list),priv:/^(WL|LL|LM)$/.test(list)};}
+function ytVid(u){var y=ytParse(u);return y&&y.v?y.v:'';}
+function ytEmbed(id){return 'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?rel=0&playsinline=1&modestbranding=1&autoplay=1';}
+function ytHave(v){var a=rlItems();for(var i=0;i<a.length;i++)if(a[i].yt===v)return a[i];return null;}
+function rlRevealItem(it){UI.rlCol=rlColOf(it)||'';rlReveal(UI.rlCol);UI.rlType='';UI.libQ='';UI.rlMore=0;saveUI();render();
+ setTimeout(function(){var c=document.querySelector('[data-rlopen="'+it.key+'"]');if(c){c.scrollIntoView({block:'center'});c.classList.add('flash');setTimeout(function(){c.classList.remove('flash');},2200);}},60);}
+function ytClean(t){return String(t||'').replace(/&amp;/g,'&').replace(/&#39;|&rsquo;/g,'’').replace(/&quot;/g,'"').replace(/\s+/g,' ').trim().slice(0,120);}
+/* title: YouTube's oEmbed (allows the planner's site), else the planner server's page reader */
+function ytTitle(id,v,setTitle){if(!setTitle)return;
+ fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+v)).then(function(r){if(!r.ok)throw r.status;return r.json();})
+ .then(function(o){return o&&o.title;}).catch(function(){return api('rlOg',['https://www.youtube.com/watch?v='+v]).then(function(o){return o&&String(o.title||'').replace(/\s*-\s*YouTube$/,'');}).catch(function(){return '';});})
+ .then(function(t){t=ytClean(t);var x=DB[id];if(!t||!x)return;x=JSON.parse(JSON.stringify(x));x.f.title=t;save(x,true);rlRerender();});}
+/* paste / drop a link onto the library page */
+function rlQuickAdd(u){var n=libNormUrl(u);if(!n){return;}var yp=ytParse(n),col=rlDefaultCol();
+ if(yp&&yp.list&&!yp.mix){if(yp.v)return ytChoose(yp,n,col,[]);return ytImport(yp.list,col,[]);}
+ if(yp&&yp.v){var have=ytHave(yp.v);if(have){rlRevealItem(have);toast('That video is already in your library');return;}n='https://www.youtube.com/watch?v='+yp.v;}
+ else{var same=rlItems().filter(function(i){return i.k==='l'&&rlDupKey(i)===rlDupKey({k:'l',url:n});})[0];if(same){rlRevealItem(same);toast('That link is already in your library');return;}}
+ var host=libHost(n),doc=save({id:'prek_lib_'+uid(),sec:'lib',f:{type:'link',title:yp&&yp.v?'YouTube video':host,url:n,col:col,tags:[],notes:'',fav:false}});
+ rlLinkInfo(doc.id,true);toast((yp&&yp.v?'Video saved to ':'Link saved to ')+(rlColName(col)||'your library')+' ✓');}
+/* a watch link that is also part of a playlist: ask which one she means */
+function ytChoose(yp,u,col,tags){FORM={s:SM.lib,lib:1,mode:'ytchoose',yp:yp,col:col,tags:tags,f:{}};
+ rlSheet('This video is in a playlist','<div class="rlimp"><p>Do you want just this video, or every video in the playlist?</p><div class="rlchoose"><button class="btn" data-ytpick="one">'+ic('play')+'Just this video</button><button class="btn pri" data-ytpick="all">'+ic('list')+'The whole playlist</button></div></div>','<span class="grow"></span><button class="btn" data-act="close">Cancel</button>');}
+function ytPick(which){var F=FORM;if(!F||F.mode!=='ytchoose')return;closeSheet();
+ if(which==='all')return ytImport(F.yp.list,F.col,F.tags);
+ var have=ytHave(F.yp.v);if(have){rlRevealItem(have);toast('That video is already in your library');return;}
+ var doc=save({id:'prek_lib_'+uid(),sec:'lib',f:{type:'link',title:'YouTube video',url:'https://www.youtube.com/watch?v='+F.yp.v,col:F.col,tags:F.tags||[],notes:'',fav:false}});rlLinkInfo(doc.id,true);toast('Video saved ✓');}
+function ytMsg(title,html){FORM={s:SM.lib,lib:1,mode:'ytmsg',f:{}};rlSheet(title,'<div class="rlimp">'+html+'</div>','<span class="grow"></span><button class="btn pri" data-act="close">OK</button>');}
+var YT_PRIV='<p><b>YouTube doesn’t let other apps read private playlists</b> (that includes Watch Later and Liked videos), so this one can’t be imported.</p><p class="hint">To bring it in: on YouTube, open the playlist, tap <b>⋯ → Edit</b> (or the pencil), change <b>Visibility</b> to <b>Unlisted</b>, then paste the link again. Unlisted playlists stay hidden from everyone who doesn’t have the link.</p>';
+/* import every video in a playlist into a collection, tagged with the playlist's name; skip ones already in the library */
+function ytImport(list,col,tags){if(FORM)closeSheet();
+ if(/^(WL|LL|LM)$/.test(list))return ytMsg('Can’t import that playlist',YT_PRIV);
+ if(!navigator.onLine){toast('Importing a playlist needs the internet');return;}
+ FORM={s:SM.lib,lib:1,mode:'ytimp',f:{}};var form=FORM;
+ rlSheet('Importing playlist…','<div class="rlimp"><div class="upl"><div class="upl-m">Getting the videos from YouTube…</div><div class="upl-bar"><i class="ind"></i></div></div></div>','<span class="grow"></span><button class="btn" data-act="close">Cancel</button>');
+ api('rlYt',[list]).then(function(r){if(FORM!==form)return;
+  if(!r||r.err){closeSheet();if(r&&r.err==='private')return ytMsg('Can’t import that playlist',YT_PRIV);if(r&&r.err==='empty')return ytMsg('That playlist is empty','<p>YouTube says there are no videos in it yet.</p>');return ytMsg('Couldn’t read that playlist','<p>YouTube didn’t share that playlist just now. Check the link and try again in a minute.</p>');}
+  var name=ytClean(r.title)||'YouTube playlist',tg=(tags||[]).slice();if(tg.indexOf(name)<0)tg.unshift(name);tg=tg.slice(0,12);
+  var have={},added=[],skipped=0,base=Date.now();rlItems().forEach(function(i){if(i.yt)have[i.yt]=1;});
+  (r.items||[]).forEach(function(v,n){if(!v||!v.id)return;if(have[v.id]){skipped++;return;}have[v.id]=1;
+   var d={id:'prek_lib_'+uid(),sec:'lib',created:base-n,f:{type:'link',title:ytClean(v.t)||'YouTube video',url:'https://www.youtube.com/watch?v='+v.id,col:col||'',tags:tg,notes:'',fav:false}};
+   added.push(save(d,true));});
+  closeSheet();if(col){UI.rlCol=col;rlReveal(col);}UI.rlType='';UI.libQ='';UI.rlMore=0;saveUI();render();
+  var msg=added.length?'Added '+added.length+' video'+(added.length===1?'':'s')+' from “'+name+'”':'All '+skipped+' videos from “'+name+'” are already in your library';
+  if(added.length&&skipped)msg+=' · '+skipped+' already here';
+  if(r.src==='rss'&&r.more!==false)msg+=' · YouTube only shared the newest '+(r.items||[]).length;
+  var ids=added.map(function(d){return d.id;});
+  toast(msg,ids.length?function(){ids.forEach(function(id){if(DB[id])removeDoc(id);});render();toast('Import undone');}:null);
+  if(r.src==='rss'&&r.more!==false)setTimeout(function(){if(!FORM)ytMsg('Imported the newest '+(r.items||[]).length+' videos','<p>Added '+added.length+' video'+(added.length===1?'':'s')+' from “'+esc(name)+'”'+(skipped?' ('+skipped+' were already in your library)':'')+'.</p><p class="hint">YouTube only shares the newest 15 videos of a playlist this way, so older ones weren’t brought in. You can add any of them with “Add a link”.</p>');},400);})
+ .catch(function(e){if(FORM!==form)return;closeSheet();ytMsg('Couldn’t read that playlist','<p>The planner couldn’t reach YouTube just now. Try again in a minute.</p>');console.warn('rlYt',e);});}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ytpick]');if(b){e.preventDefault();ytPick(b.getAttribute('data-ytpick'));}});
+document.addEventListener('paste',function(e){if(route().sec!=='lib'||FORM)return;var t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;
+ var s=((e.clipboardData||window.clipboardData).getData('text')||'').trim();if(!s||/\s/.test(s)||!libNormUrl(s)||!/[.\/]/.test(s))return;e.preventDefault();rlQuickAdd(s);});
 
 /* ---------- toast ---------- */
 var _tt=null;function toast(msg,undo){var t=$('#toast');t.innerHTML='<span>'+esc(msg)+'</span>'+(undo?'<button>Undo</button>':'');t.classList.add('on');clearTimeout(_tt);
