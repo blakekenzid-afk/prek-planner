@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Print test</title></head><body style="font-family:sans-serif;padding:40px">
+<h1>Print test (temporary)</h1><button id="go" style="font-size:22px;padding:12px 24px">Print the test PDF</button><p id="st"></p>
+<script>
+/* same hidden-iframe method the planner's Print button uses (rlPrintBlob) */
+document.getElementById('go').onclick=function(){var st=document.getElementById('st');st.textContent='Getting it ready…';
+ fetch('print-test.pdf').then(function(r){return r.blob();}).then(function(b){var blob=new Blob([b],{type:'application/pdf'}),u=URL.createObjectURL(blob);
+  var f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+  f.onload=function(){setTimeout(function(){try{f.contentWindow.focus();f.contentWindow.print();st.textContent='print() called';}catch(e){st.textContent='error '+e;}},400);};
+  f.src=u;document.body.appendChild(f);setTimeout(function(){if(st.textContent==='Getting it ready…')st.textContent='frame never loaded (no PDF viewer)';},7000);});};
+</script></body></html>
