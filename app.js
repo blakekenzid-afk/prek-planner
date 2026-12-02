@@ -970,7 +970,46 @@ function rlSelKeys(){return Object.keys(RL.sel).filter(function(k){return rlFind
 function rlSelClear(quiet){RL.sel={};if(!quiet&&route().sec==='lib')libRefreshList();}
 function rlSelToggle(key){if(RL.sel[key])delete RL.sel[key];else RL.sel[key]=1;libRefreshList();}
 function rlSelBar(){var n=rlSelKeys().length;if(!n)return '';
- return '<div class="rlselbar" role="region" aria-label="Selected items"><b>'+n+' selected</b><span class="grow"></span><button class="btn" data-rlselweek="1">'+ic('cal')+'<span>Use this week</span></button><button class="btn pri" data-rlselmove="1">'+ic('folder')+'<span>Move to…</span></button><button class="btn" data-rlselx="1">Done</button></div>';}
+ return '<div class="rlselbar" role="region" aria-label="Selected items"><b>'+n+' selected</b><span class="grow"></span><button class="btn" data-rlselweek="1" aria-label="Use this week" title="Use this week">'+ic('cal')+'<span>Use this week</span></button><button class="btn pri" data-rlselmove="1" aria-label="Move to…" title="Move to…">'+ic('folder')+'<span>Move to…</span></button><button class="btn del" data-rlseldel="1" aria-label="Delete '+n+' selected" title="Delete">'+ic('trash')+'<span>Delete</span></button><button class="btn" data-rlselx="1">Done</button></div>';}
+
+/* v9: delete several selected items at once (selection bar → confirm sheet → one at a time, same server path as a card's trash button) */
+function rlDelCounts(keys){var c={own:0,school:0,other:0,n:0};keys.forEach(function(k){var i=rlFind(k);if(!i)return;c.n++;if(i.k==='d'){if(i.own)c.own++;else c.school++;}else c.other++;});return c;}
+function rlSelDelSheet(keys){keys=[].concat(keys).filter(function(k){return rlFind(k);});if(!keys.length){toast('That item was removed');return;}
+ if(RL.delBusy){toast('Still deleting — one moment');return;}
+ if(FORM)closeSheet();rlMenuClose();var c=rlDelCounts(keys),i=rlFind(keys[0]),li=[];
+ if(c.own)li.push('<li>'+ic('trash')+'<span><b>'+c.own+(c.own>1?' files you uploaded go':' file you uploaded goes')+' to the Google Drive trash.</b> You can restore '+(c.own>1?'them':'it')+' from Drive within 30 days.</span></li>');
+ if(c.school)li.push('<li>'+ic('folder')+'<span><b>'+c.school+(c.school>1?' school Drive files move':' school Drive file moves')+' out of your library</b> into a hidden “🗑 Removed” folder — empty it in Drive anytime.</span></li>');
+ if(c.other)li.push('<li>'+ic('link')+'<span><b>'+c.other+(c.other>1?' links or videos come':' link or video comes')+' out of your library.</b></span></li>');
+ var nd=c.own+c.school,warn=nd?'<p class="hint rldelwarn">There’s no Undo here'+(c.other?' for Drive files':'')+'.'+(c.other&&nd?' Links can’t be brought back once Drive files are deleted with them.':'')+'</p>':'<p class="hint">You can tap Undo right after.</p>';
+ FORM={s:SM.lib,lib:1,mode:'seldel',keys:keys,f:{}};
+ var body='<div class="wkwhat"><span class="wth">'+rlMini(i)+'</span><b>'+(c.n>1?c.n+' items selected':esc(i.title))+'</b></div><ul class="rldellist">'+li.join('')+'</ul>'+warn;
+ rlSheet('Delete '+c.n+' item'+(c.n>1?'s':'')+'?',body,'<span class="grow"></span><button class="btn" data-act="close">Cancel</button><button class="btn delpri" data-rlseldelgo="1">'+ic('trash')+'<span>Delete '+c.n+'</span></button>');
+ var go=$('[data-rlseldelgo]');if(go)go.focus();}
+function rlDelProg(txt){var b=$('.rlselbar');if(!b)return;b.classList.add('busy');var x=b.querySelector('b');if(x)x.textContent=txt;$$('button',b).forEach(function(y){y.disabled=true;});}
+function rlDelMany(keys){if(RL.delBusy)return Promise.resolve();var items=[].concat(keys).map(rlFind).filter(Boolean);if(!items.length){closeSheet();return Promise.resolve();}
+ closeSheet();RL.delBusy=true;var n=items.length,done=0,ok=[],failed=[],links=[],trashed=0,moved=0;RL.lastDel={n:n,ok:ok,failed:failed};
+ items.forEach(function(i){$$('[data-rlopen="'+i.key+'"]').forEach(function(c){c.classList.add('gone');});});
+ rlDelProg('Deleting 1 of '+n+'…');
+ /* links / older uploads: removed right away, exactly like the single delete */
+ var drive=items.filter(function(i){if(i.k==='d')return true;var d=DB[i.id];if(!d){failed.push(i.key);return false;}
+  var copy=JSON.parse(JSON.stringify(d));removeDoc(d.id);if(copy.f.file&&copy.f.file.key)libQueueDel(copy.f.file.key,copy.f.file.parts);links.push(copy);ok.push(i.key);done++;return false;});
+ rlDelProg('Deleting '+Math.min(done+1,n)+' of '+n+'…');
+ /* Drive files: one at a time, after any move still in flight */
+ var prevQ=RL.delQ,chain=(RL.mvQ||Promise.resolve()).then(function(){return prevQ;});
+ drive.forEach(function(i){chain=chain.then(function(){rlDelProg('Deleting '+Math.min(done+1,n)+' of '+n+'…');
+  return api('rlDel',[i.id]).then(function(r){if(r==='notowner'||r===false||r==null)throw r||'del';
+    RL.data.files=RL.data.files.filter(function(x){return x.id!==i.id;});if(DB['prek_rlm_'+i.id])removeDoc('prek_rlm_'+i.id);if(r==='moved')moved++;else trashed++;ok.push(i.key);})
+   .catch(function(e){failed.push(i.key);console.warn('rlDel',e);}).then(function(){done++;});});});
+ RL.delQ=chain.catch(function(){});
+ return chain.then(function(){rlCacheSave();RL.delBusy=false;RL.sel={};failed.forEach(function(k){if(rlFind(k))RL.sel[k]=1;});
+  $$('.rlc.gone').forEach(function(c){c.classList.remove('gone');});render();
+  var msg,undo=null;
+  if(!ok.length)msg=failed.length>1?'Couldn’t delete those '+failed.length+' — they’re still selected':'Couldn’t delete it right now';
+  else{msg='Deleted '+ok.length+(ok.length>1?' items':' item');
+   if(trashed&&!moved)msg+=' · '+(trashed===ok.length?'in':'files in')+' the Drive trash';else if(moved&&!trashed)msg+=' · school files moved to “🗑 Removed”';
+   if(failed.length)msg+=' · '+failed.length+' couldn’t be deleted (still selected)';
+   if(!trashed&&!moved&&links.length)undo=function(){links.forEach(function(c){save(c);});render();toast('Brought back');};}
+  toast(msg,undo);});}
 
 /* drag cards onto a folder in the sidebar (or a sub-folder chip) */
 var RLDRAG=null,_rlHov=null;
@@ -1130,6 +1169,8 @@ function v7Click(e,t){var el;
  if((el=t.closest('[data-rlselx]'))){rlSelClear();return true;}
  if((el=t.closest('[data-rlselmove]'))){rlMoveSheet(rlSelKeys());return true;}
  if((el=t.closest('[data-rlselweek]'))){rlWeekSheet(rlSelKeys());return true;}
+ if((el=t.closest('[data-rlseldel]'))){rlSelDelSheet(rlSelKeys());return true;}
+ if((el=t.closest('[data-rlseldelgo]'))){if(FORM&&FORM.mode==='seldel')rlDelMany(FORM.keys);return true;}
  if((el=t.closest('.rlc[data-rlopen]'))&&!t.closest('[data-rlstar],[data-rldel]')&&(e.metaKey||e.ctrlKey||e.shiftKey||rlSelKeys().length)){e.preventDefault();rlSelToggle(el.getAttribute('data-rlopen'));return true;}
  return false;}
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#rlmenu')){rlMenuClose();e.stopImmediatePropagation();}},true);

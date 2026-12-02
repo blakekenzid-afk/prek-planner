@@ -646,3 +646,17 @@ body.rltouchdrag{overscroll-behavior:none}
 .rltrf.rlhot{background:#CFE5C6!important;outline:2.5px solid #3E6B35;outline-offset:-2px;transform:scale(1.015)}
 body.rltouchdrag .rlside .rln[data-rldrop]>.rlnb,body.rltouchdrag .rlsubc{outline:1.5px dashed color-mix(in srgb,var(--d) 45%,transparent);outline-offset:-2px}
 .rltrf[style*="--dep:0;"],.rltrf[style$="--dep:0"]{font-weight:700}
+
+/* v9: bulk delete */
+.rlselbar .btn.del{background:#fff;color:#B2433F;border-color:#E3B3B3}
+.rlselbar.busy .btn{opacity:.55}
+.rlselbar{flex-wrap:nowrap;container-type:inline-size}.rlselbar .btn{white-space:nowrap;flex:0 0 auto}.rlselbar b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.btn.delpri{display:inline-flex;align-items:center;gap:6px;background:#B2433F;border-color:#B2433F;color:#fff}
+.btn.delpri svg{width:17px;height:17px}
+.btn.delpri:hover{background:#9A3834}
+.rldellist{list-style:none;margin:12px 0 4px;padding:0;display:grid;gap:10px}
+.rldellist li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.4}
+.rldellist li svg{flex:0 0 20px;width:20px;height:20px;margin-top:1px;color:#8A7FA8}
+.rldelwarn{color:#B2433F}
+@media (max-width:420px){.rlselbar{gap:6px;padding:8px 8px 8px 14px}.rlselbar .btn{padding:0 10px}.rlselbar .btn[data-rlselx]{padding:0 11px}}
+@container (max-width:620px){.rlselbar .btn span{display:none}.rlselbar .btn{padding:0 12px}}
