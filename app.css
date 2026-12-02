@@ -660,3 +660,4 @@ body.rltouchdrag .rlside .rln[data-rldrop]>.rlnb,body.rltouchdrag .rlsubc{outlin
 .rldelwarn{color:#B2433F}
 @media (max-width:420px){.rlselbar{gap:6px;padding:8px 8px 8px 14px}.rlselbar .btn{padding:0 10px}.rlselbar .btn[data-rlselx]{padding:0 11px}}
 @container (max-width:620px){.rlselbar .btn span{display:none}.rlselbar .btn{padding:0 12px}}
+@media (max-width:700px){.rlselbar{top:calc(68px + var(--sat))}}

@@ -984,7 +984,7 @@ function rlSelDelSheet(keys){keys=[].concat(keys).filter(function(k){return rlFi
  FORM={s:SM.lib,lib:1,mode:'seldel',keys:keys,f:{}};
  var body='<div class="wkwhat"><span class="wth">'+rlMini(i)+'</span><b>'+(c.n>1?c.n+' items selected':esc(i.title))+'</b></div><ul class="rldellist">'+li.join('')+'</ul>'+warn;
  rlSheet('Delete '+c.n+' item'+(c.n>1?'s':'')+'?',body,'<span class="grow"></span><button class="btn" data-act="close">Cancel</button><button class="btn delpri" data-rlseldelgo="1">'+ic('trash')+'<span>Delete '+c.n+'</span></button>');
- var go=$('[data-rlseldelgo]');if(go)go.focus();}
+ var go=$('[data-rlseldelgo]');if(go)try{go.focus({preventScroll:true});}catch(e){}}
 function rlDelProg(txt){var b=$('.rlselbar');if(!b)return;b.classList.add('busy');var x=b.querySelector('b');if(x)x.textContent=txt;$$('button',b).forEach(function(y){y.disabled=true;});}
 function rlDelMany(keys){if(RL.delBusy)return Promise.resolve();var items=[].concat(keys).map(rlFind).filter(Boolean);if(!items.length){closeSheet();return Promise.resolve();}
  closeSheet();RL.delBusy=true;var n=items.length,done=0,ok=[],failed=[],links=[],trashed=0,moved=0;RL.lastDel={n:n,ok:ok,failed:failed};
