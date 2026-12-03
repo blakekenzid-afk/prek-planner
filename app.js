@@ -265,13 +265,13 @@ function indexView(){var h='<div class="idx">';RAIL.filter(function(id){return i
 /* ---------- section views ---------- */
 function rowHtml(s,d,opts){opts=opts||{};var f=d.f||{},ck=s.checkKey,t=(s.title_?s.title_(f):'')||'(untitled)',m=s.meta?s.meta(f):'',tg=s.tag?s.tag(f):'',sd=s.side?s.side(f):'';
  var lead=ck?'<button class="ck'+(f[ck]?' on':'')+'" data-tog="'+d.id+'" aria-label="Mark done">'+ic('check',3)+'</button>':
-  opts.av?'<span class="av">'+esc((f.name||'?').charAt(0).toUpperCase())+'</span>':opts.mood?'<span class="mood">'+(f.mood||'🌿')+'</span>':'<i class="dot"></i>';
- return '<div class="row'+(ck&&f[ck]?' done':'')+(opts.now?' now':'')+'" data-edit="'+d.id+'" role="button" tabindex="0">'+lead+'<span class="rt"><b>'+esc(t)+(tg?'<span class="tag">'+esc(tg)+'</span>':'')+'</b>'+(m?'<small>'+esc(m)+'</small>':'')+(sd?'<small class="ms">'+esc(sd)+'</small>':'')+'</span>'+(sd?'<span class="side">'+esc(sd)+'</span>':'')+'<span class="chev">›</span></div>';}
+  opts.av?stAv(d):opts.mood?'<span class="mood">'+(f.mood||'🌿')+'</span>':'<i class="dot"></i>';
+ return '<div class="row'+(ck&&f[ck]?' done':'')+(opts.now?' now':'')+(opts.av?stRowCls(f):'')+'"'+(opts.av?stRowSt(f):'')+' data-edit="'+d.id+'" role="button" tabindex="0">'+lead+'<span class="rt"><b>'+esc(t)+(tg?'<span class="tag">'+esc(tg)+'</span>':'')+'</b>'+(m?'<small>'+esc(m)+'</small>':'')+(sd?'<small class="ms">'+esc(sd)+'</small>':'')+'</span>'+(sd?'<span class="side">'+esc(sd)+'</span>':'')+'<span class="chev">›</span></div>';}
 function addBtn(s,label,preset){return '<button class="add" data-new="'+s.id+'"'+(preset?' data-preset="'+esc(JSON.stringify(preset))+'"':'')+'>'+ic('plus',2.5)+esc(label||'Add')+'</button>';}
 function tabsHtml(s,cur){if(!s.tabs)return '';return '<div class="tabs">'+s.tabs.map(function(t){return '<button class="'+(t[0]===cur?'on':'')+'" data-go="'+s.id+'/'+t[0]+'">'+esc(t[1])+'</button>';}).join('')+'</div>';}
 function emptyHtml(t,sub){return '<div class="empty"><b>'+esc(t)+'</b>'+esc(sub||'')+'</div>';}
 function childChips(s){var st=students();if(!st.length)return '';var cur=UI['cf_'+s.id]||'';if(cur&&st.indexOf(cur)<0)cur='';
- return '<div class="chips"><button class="chip'+(!cur?' on':'')+'" data-cf="'+s.id+'|">All kids</button>'+st.map(function(n){return '<button class="chip'+(cur===n?' on':'')+'" data-cf="'+s.id+'|'+esc(n)+'">'+esc(n)+'</button>';}).join('')+'</div>';}
+ return '<div class="chips"><button class="chip'+(!cur?' on':'')+'" data-cf="'+s.id+'|">All kids</button>'+st.map(function(n){return '<button class="chip'+(cur===n?' on':'')+stKC(n)+'" data-cf="'+s.id+'|'+esc(n)+'"'+stKS(n)+'>'+stKD(n)+esc(n)+'</button>';}).join('')+'</div>';}
 function byDateDesc(a,b){var x=(b.f.date||b.f.weekOf||'')+(b.f.time||''),y=(a.f.date||a.f.weekOf||'')+(a.f.time||'');return x<y?-1:x>y?1:(b.created||0)-(a.created||0);}
 
 function secView(s,r){var sub=r.sub;
@@ -388,7 +388,8 @@ function openForm(secId,id,preset){if(secId==='lib')return libForm(id,preset||{}
  var title=doc?(s.id==='students'?f.name:s.id==='sub'?f.topic:'Edit · '+s.title):(s.id==='students'?'New student':'New · '+s.title);
  var h='<div class="sh-h" style="'+vars(s)+'"><div class="badge">'+s.ini+'</div><h2>'+esc(title)+'</h2><button class="x" data-act="close" aria-label="Close">×</button></div><div class="sh-b" style="'+vars(s)+'">';
  if(doc&&s.id==='students')h+=kidLinks(f.name);
- var fl=s.fields,i=0;while(i<fl.length){if(fl[i].half&&fl[i+1]&&fl[i+1].half){h+='<div class="two">'+fieldHtml(fl[i],f)+fieldHtml(fl[i+1],f)+'</div>';i+=2;}else{h+=fieldHtml(fl[i],f);i++;}}
+ if(s.id==='students')FORM.f.color=rlColorKey(doc&&doc.f.color);
+ var fl=s.fields,i=0;while(i<fl.length){if(fl[i].half&&fl[i+1]&&fl[i+1].half){h+='<div class="two">'+fieldHtml(fl[i],f)+fieldHtml(fl[i+1],f)+'</div>';i+=2;if(s.id==='students'&&i===2)h+=stColorFld(FORM.f.color);}else{h+=fieldHtml(fl[i],f);i++;}}
  h+='</div><div class="sh-f" style="'+vars(s)+'">'+(doc?'<button class="btn del" data-act="delete">Delete</button>':'')+'<span class="grow"></span><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="save">Save</button></div>';
  var sh=$('#sheet');sh.setAttribute('style',vars(s));sh.innerHTML=h;sh.classList.add('on');sh.setAttribute('aria-hidden','false');$('#shade').classList.add('on');document.body.style.overflow='hidden';document.body.classList.add('sheeton');
  if(!doc&&window.innerWidth>700){var fi=$('.sh-b input[type=text],.sh-b textarea',sh);if(fi)setTimeout(function(){fi.focus();},60);}}
@@ -406,7 +407,7 @@ function fieldHtml(fl,f){var v=f[fl.k],lab='<span>'+esc(fl.l)+(fl.opt?' <em>(opt
  case 'days':h='<div class="fld" data-f="'+fl.k+'">'+lab+'<div class="pick" data-multi="'+fl.k+'">'+['Mon','Tue','Wed','Thu','Fri'].map(function(o){return '<button type="button" class="'+((v||[]).indexOf(o)>=0?'on':'')+'" data-val="'+o+'">'+o+'</button>';}).join('')+'</div>'+(fl.hint?'<div class="hint">'+esc(fl.hint)+'</div>':'')+'</div>';break;
  case 'child':case 'kids':var st=students();if(v&&fl.t==='child'&&st.indexOf(v)<0)st.push(v);if(fl.t==='kids')(v||[]).forEach(function(n){if(st.indexOf(n)<0)st.push(n);});
   if(!st.length){h='<label class="fld" data-f="'+fl.k+'">'+lab+'<input type="text" id="'+id+'" data-kidtext="'+fl.t+'" value="'+esc(fl.t==='kids'?(v||[]).join(', '):v)+'" placeholder="First name"><div class="hint">Tip: add your kids in Students and their names show up here as buttons.</div></label>';break;}
-  h='<div class="fld" data-f="'+fl.k+'">'+lab+'<div class="pick" '+(fl.t==='kids'?'data-multi':'data-pick')+'="'+fl.k+'">'+(fl.t==='kids'?['Whole class','Small group'].concat(st):st.concat(fl.k==='child'&&!fl.req?[]:[])).map(function(n){var on=fl.t==='kids'?(v||[]).indexOf(n)>=0:n===v;return '<button type="button" class="'+(on?'on':'')+'" data-val="'+esc(n)+'">'+esc(n)+'</button>';}).join('')+'</div></div>';break;
+  h='<div class="fld" data-f="'+fl.k+'">'+lab+'<div class="pick" '+(fl.t==='kids'?'data-multi':'data-pick')+'="'+fl.k+'">'+(fl.t==='kids'?['Whole class','Small group'].concat(st):st.concat(fl.k==='child'&&!fl.req?[]:[])).map(function(n){var on=fl.t==='kids'?(v||[]).indexOf(n)>=0:n===v;return '<button type="button" class="'+(on?'on':'')+stKC(n)+'" data-val="'+esc(n)+'"'+stKS(n)+'>'+stKD(n)+esc(n)+'</button>';}).join('')+'</div></div>';break;
  case 'check':h='<div class="fld" data-f="'+fl.k+'"><button type="button" class="cbox" data-cbox="'+fl.k+'"><span class="ck'+(v?' on':'')+'">'+ic('check',3)+'</span>'+esc(fl.l)+'</button></div>';break;}
  return h;}
 function readForm(){var s=FORM.s,f=FORM.f,sh=$('#sheet');s.fields.forEach(function(fl){var el=$('#f_'+fl.k,sh);
@@ -416,6 +417,7 @@ function saveForm(){if(FORM&&FORM.lib){if(!FORM.view)libSave();return;}var s=FOR
  if(bad.length){bad.forEach(function(fl){var e=$('[data-f="'+fl.k+'"]',$('#sheet'));if(e)e.classList.add('err');});toast('Please fill in: '+bad.map(function(x){return x.l;}).join(', '));return;}
  if(s.id==='weekly'||s.id==='centers')f.weekOf=monday(f.weekOf);
  if(s.id==='students'){var dup=docs('students').filter(function(d){return d.id!==FORM.id&&String(d.f.name).toLowerCase()===String(f.name).toLowerCase();});if(dup.length){toast('There is already a student named '+f.name);return;}}
+ if(s.id==='students'&&!rlColorKey(f.color))delete f.color;
  if(s.id==='weekly'){var ex=docs('weekly').filter(function(d){return d.id!==FORM.id&&d.f.weekOf===f.weekOf&&d.f.day===f.day;})[0];if(ex){toast(f.day+' already has a plan that week — opening it');var keep=f;closeSheet();openForm('weekly',ex.id);return;}}
  if(s.checkKey&&f[s.checkKey]&&!(FORM.doc&&FORM.doc.f[s.checkKey]))f.doneAt=Date.now();
  var doc=FORM.doc?JSON.parse(JSON.stringify(FORM.doc)):{id:'prek_'+s.id+'_'+uid(),sec:s.id};delete doc.builtin;doc.f=f;
@@ -1231,7 +1233,7 @@ function bhView(s,sub){if(sub==='abc'){var a=filt(s,docs('behavior')).sort(byDat
  var st=students(),child=bhKid(),w=bhWeek();
  var h='<div class="bar">'+bhTabs('tally')+'<span class="grow"></span>'+(child?'<button class="ghost" data-bhprint="1">'+ic('print')+'Print</button>':'')+'</div>';
  if(!st.length)return h+'<div class="empty"><b>Add your kids first</b>Each child gets their own weekly tally chart. <br><br><button class="add" data-go="students">'+ic('users')+'Go to Students</button></div>';
- h+='<div class="chips bhkids">'+st.map(function(n){return '<button class="chip'+(n===child?' on':'')+'" data-bhkid="'+esc(n)+'">'+esc(n)+'</button>';}).join('')+'</div>';
+ h+='<div class="chips bhkids">'+st.map(function(n){return '<button class="chip'+(n===child?' on':'')+stKC(n)+'" data-bhkid="'+esc(n)+'"'+stKS(n)+'>'+stKD(n)+esc(n)+'</button>';}).join('')+'</div>';
  h+='<div class="wnav bhwk"><button data-bhwk="-7" aria-label="Previous week">‹</button><b>'+esc(bhRange(w))+'</b><button data-bhwk="7" aria-label="Next week">›</button>'+(w!==monday()?'<button class="today" data-bhwk="0">This week</button>':'')+'</div>';
  var doc=bhFind(child,w),notes=doc&&doc.f.notes||'';
  h+='<div class="bhsheet"><div class="bhhead"><div><span>Name</span><b>'+esc(child)+'</b></div><div><span>Date</span><b>'+esc(bhMD(w)+' – '+bhMD(addDays(w,4)))+'</b></div></div>'+bhGridHtml(child,w)+
@@ -1433,12 +1435,67 @@ document.addEventListener('pointermove',function(e){var h=RLF.hold;if(h&&Math.ab
 document.addEventListener('click',function(e){if(RLF.eat&&Date.now()-RLF.eat<700){RLF.eat=0;e.preventDefault();e.stopPropagation();}},true);
 document.addEventListener('contextmenu',function(e){var id=rlFolderOf(e.target);if(!id)return;e.preventDefault();if(RLF.held&&Date.now()-RLF.held<1500)return;rlFolderSheet(id);});
 
+/* ---------- v13: student colors ----------
+   Each child in Students can have a color (same 10 as the v11 library labels, plain names). Stored as f.color on that student's own doc
+   (sec 'students'); "No color" deletes the key. Renaming keeps it (it lives on the doc, not the name).
+   Picked in the student form (swatch row, saved with Save) or quickly from the Students list: tap the avatar circle, press-and-hold a row (touch)
+   or right-click a row (desktop) -> sheet with 10 colors + No color, applied at once, toast with Undo.
+   Shown: Students row avatar filled with the color + a thin left edge; name chips (childChips, Behavior tally kids) and the kid pickers in forms get a dot + light tint. */
+var STC={hold:null,eat:0,held:0};
+function stColorMap(){var m={};docs('students').forEach(function(d){var c=rlColorKey(d.f&&d.f.color);if(c&&d.f.name)m[d.f.name]=c;});return m;}
+function stCol(n){return stColorMap()[n]||'';}
+/* class suffix / style attr / dot for a child's name button (empty strings for uncolored kids, so they look exactly as before) */
+function stKC(n){var c=stCol(n);return c?' kcol'+(c==='yellow'?' klt':''):'';}
+function stKS(n){var c=stCol(n);return c?' style="--kc:'+RLCM[c].c+'"':'';}
+function stKD(n){return stCol(n)?'<i class="kdot" aria-hidden="true"></i>':'';}
+/* Students list: avatar is a button that opens the color sheet */
+function stAv(d,big){var f=d.f||{},c=rlColorKey(f.color),n=f.name||'';
+ return '<button type="button" class="av'+(c?' kcol'+(c==='yellow'?' klt':''):'')+(big?' big':'')+'"'+(big?'':' data-stcol="'+d.id+'"')+(c?' style="--kc:'+RLCM[c].c+'"':'')+
+  (big?' tabindex="-1" aria-hidden="true"':' aria-label="Color for '+esc(n)+(c?' (now '+RLCM[c].l+')':'')+'" title="Pick a color"')+'>'+esc((n||'?').charAt(0).toUpperCase())+'</button>';}
+function stRowCls(f){var c=rlColorKey(f.color);return ' strow'+(c?' kcol':'');}
+function stRowSt(f){var c=rlColorKey(f.color);return c?' style="--kc:'+RLCM[c].c+'"':'';}
+/* swatch row for the student form (plain color names) */
+function stSwatches(cur){cur=rlColorKey(cur);
+ return '<div class="rlsw" role="group" aria-label="Color">'+RLC.map(function(x){var on=cur===x.k;
+   return '<button type="button" class="rlswb'+(on?' on':'')+'" data-stcolform="'+x.k+'" aria-pressed="'+on+'" aria-label="'+x.l+'" title="'+x.l+'" style="--lc:'+x.c+'">'+(on?ic('check',3.2):'')+'</button>';}).join('')+
+  '<button type="button" class="rlswb none'+(!cur?' on':'')+'" data-stcolform="" aria-pressed="'+!cur+'" aria-label="No color" title="No color"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>';}
+function stColorFld(cur){return '<div class="fld rlcolfld stcolfld" data-f="color"><span>Color <em>(optional)</em></span>'+stSwatches(cur)+'<div class="hint">Their name buttons in IEP Notes, Behavior, Care Log and Communication show this color.</div></div>';}
+/* quick sheet from the Students list */
+function stColorSheet(id){var d=DB[id];if(!d||d.sec!=='students'){toast('That student was removed');return;}if(FORM)closeSheet();
+ var s=SM.students,cur=rlColorKey(d.f.color),n=d.f.name||'';FORM={s:s,mode:'stcolor',id:id,f:{}};
+ var body='<div class="stwhat">'+stAv(d,1)+'<b>'+esc(n)+'</b>'+(cur?'<small>'+RLCM[cur].l+' now</small>':'')+'</div><div class="wkh">Pick a color</div><div class="rlcolpick stcolpick">'+
+  RLC.map(function(x){var on=cur===x.k;return '<button type="button" class="rlcp'+(on?' on':'')+'" data-stcolset="'+x.k+'" aria-pressed="'+on+'"><i style="--lc:'+x.c+'">'+(on?ic('check',3.2):'')+'</i><span>'+x.l+'</span></button>';}).join('')+
+  '<button type="button" class="rlcp none'+(!cur?' on':'')+'" data-stcolset="" aria-pressed="'+(!cur)+'"><i></i><span>No color</span></button></div>'+
+  '<p class="hint">'+esc(n)+'’s name buttons in IEP Notes, Behavior, Care Log and Communication show this color.</p>';
+ var sh=$('#sheet');sh.setAttribute('style',vars(s));sh.className='';
+ sh.innerHTML='<div class="sh-h" style="'+vars(s)+'"><div class="badge">'+s.ini+'</div><h2 id="stcolttl">Color for '+esc(n)+'</h2><button class="x" data-act="close" aria-label="Close">×</button></div><div class="sh-b" style="'+vars(s)+'">'+body+'</div><div class="sh-f" style="'+vars(s)+'"><span class="grow"></span><button class="btn" data-act="close">Cancel</button></div>';
+ sh.classList.add('on');sh.setAttribute('aria-hidden','false');$('#shade').classList.add('on');document.body.style.overflow='hidden';document.body.classList.add('sheeton');}
+function stColorSet(id,col){var d=DB[id];if(!d)return;d=JSON.parse(JSON.stringify(d));d.f=d.f||{};if(col)d.f.color=col;else delete d.f.color;save(d,true);}
+function stColorApply(id,col,quiet){col=rlColorKey(col);var d=DB[id];if(!d)return;var was=rlColorKey(d.f&&d.f.color),n=d.f.name||'';if(FORM&&FORM.mode==='stcolor')closeSheet();
+ stColorSet(id,col);render();if(quiet)return;
+ toast(col?n+' → '+RLCM[col].l+' ✓':'Color taken off '+n,function(){stColorSet(id,was);render();toast('Color put back');});}
+function v13Click(e,t){var el;
+ if((el=t.closest('[data-stcol]'))){e.preventDefault();e.stopPropagation();stColorSheet(el.getAttribute('data-stcol'));return true;}
+ if((el=t.closest('[data-stcolset]'))){e.preventDefault();if(FORM&&FORM.mode==='stcolor')stColorApply(FORM.id,el.getAttribute('data-stcolset'));return true;}
+ if((el=t.closest('[data-stcolform]'))){e.preventDefault();if(FORM&&FORM.s&&FORM.s.id==='students'&&!FORM.mode){FORM.f.color=rlColorKey(el.getAttribute('data-stcolform'));var w=el.closest('.rlsw');if(w)w.outerHTML=stSwatches(FORM.f.color);}return true;}
+ return false;}
+/* press-and-hold (touch/pen) or right-click on a student row -> color sheet */
+function stRowOf(t){var r=t&&t.closest&&t.closest('.row.strow[data-edit]');return r?r.getAttribute('data-edit'):'';}
+document.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse')return;if(e.target.closest('[data-stcol]'))return;var id=stRowOf(e.target);if(!id)return;
+ STC.hold={x:e.clientX,y:e.clientY,id:id,t:setTimeout(function(){var h=STC.hold;STC.hold=null;if(!h)return;if(navigator.vibrate)try{navigator.vibrate(15);}catch(x){}STC.held=Date.now();STC.eat=Date.now()+60000;stColorSheet(h.id);},500)};},true);
+document.addEventListener('pointermove',function(e){var h=STC.hold;if(h&&Math.abs(e.clientX-h.x)+Math.abs(e.clientY-h.y)>8){clearTimeout(h.t);STC.hold=null;}},true);
+['pointerup','pointercancel'].forEach(function(n){document.addEventListener(n,function(){if(STC.hold){clearTimeout(STC.hold.t);STC.hold=null;}if(STC.eat>Date.now()+1000)STC.eat=Date.now();},true);});
+/* the click when the finger lifts must not open the student form or tap a color in the sheet that just opened */
+document.addEventListener('click',function(e){if(STC.eat&&Date.now()-STC.eat<700){STC.eat=0;e.preventDefault();e.stopPropagation();}},true);
+document.addEventListener('contextmenu',function(e){var id=stRowOf(e.target);if(!id)return;e.preventDefault();if(STC.held&&Date.now()-STC.held<1500)return;stColorSheet(id);});
+
 /* ---------- toast ---------- */
 var _tt=null;function toast(msg,undo){var t=$('#toast');t.innerHTML='<span>'+esc(msg)+'</span>'+(undo?'<button>Undo</button>':'');t.classList.add('on');clearTimeout(_tt);
  if(undo)t.querySelector('button').onclick=function(){t.classList.remove('on');undo();};_tt=setTimeout(function(){t.classList.remove('on');},undo?6000:2600);}
 
 /* ---------- events ---------- */
 document.addEventListener('click',function(e){var t=e.target,el;
+ if(v13Click(e,t))return;
  if(libClick(e,t))return;
  if(bhClick(e,t))return;
  if((el=t.closest('[data-tog]'))){e.stopPropagation();var d=DB[el.getAttribute('data-tog')];if(!d)return;var s=SM[d.sec],k=s.checkKey;d=JSON.parse(JSON.stringify(d));d.f[k]=!d.f[k];if(d.f[k])d.f.doneAt=Date.now();save(d);
@@ -1476,5 +1533,5 @@ window.addEventListener('pagehide',function(){if(_tNote)noteSave();});
 /* ---------- boot ---------- */
 render();if(K)load();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
-window.PREK={rlFolderApply:rlFolderApply,rlFolderEC:rlFolderEC,rlc:RLC,rlColorApply:rlColorApply,bh:BH,bhFind:bhFind,bhTodayTotal:bhTodayTotal,lib:LIB,rl:RL,DB:function(){return DB;},OUT:function(){return OUT;},load:load,flush:flush,save:save,removeDoc:removeDoc};
+window.PREK={stColorApply:stColorApply,stColorSheet:stColorSheet,rlFolderApply:rlFolderApply,rlFolderEC:rlFolderEC,rlc:RLC,rlColorApply:rlColorApply,bh:BH,bhFind:bhFind,bhTodayTotal:bhTodayTotal,lib:LIB,rl:RL,DB:function(){return DB;},OUT:function(){return OUT;},load:load,flush:flush,save:save,removeDoc:removeDoc};
 })();

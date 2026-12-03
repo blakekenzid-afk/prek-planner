@@ -812,3 +812,24 @@ svg.rlfc.inh{fill:color-mix(in srgb,var(--lc) 38%,#fff);stroke:var(--lc);stroke-
 .rlfbig svg{width:28px;height:28px;color:var(--d)}
 .rlfbig svg.rlfc{width:30px;height:30px}
 .rlinfoc em{font-style:normal;color:var(--muted);font-weight:400}
+/* v13: student colors */
+button.av{position:relative;padding:0;font-size:13px;font-weight:700;line-height:1;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
+button.av::after{content:'';position:absolute;inset:-7px;border-radius:50%}
+button.av:focus-visible{outline:2.5px solid var(--d);outline-offset:2px}
+button.av:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--d) 18%,transparent)}
+.av.kcol{background:var(--kc);border-color:color-mix(in srgb,var(--kc) 72%,#2E2A4A);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.18)}
+.av.kcol.klt{color:#3A2E05;text-shadow:none}
+.row.kcol{box-shadow:inset 5px 0 0 var(--kc)}
+.row.strow{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.kdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--kc);margin:0 6px 1px 0;vertical-align:middle;flex:0 0 auto;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px color-mix(in srgb,var(--kc) 60%,#2E2A4A)}
+.chip.kcol{border-color:color-mix(in srgb,var(--kc) 60%,#fff);background:color-mix(in srgb,var(--kc) 10%,#fff)}
+.chip.kcol.on{background:color-mix(in srgb,var(--kc) 26%,#fff);border-color:var(--kc);color:var(--ink,#2E2A4A);box-shadow:inset 0 0 0 1px var(--kc)}
+.pick button.kcol{border-color:color-mix(in srgb,var(--kc) 55%,#D9D4E7);background:color-mix(in srgb,var(--kc) 8%,#fff)}
+.pick button.kcol.on{background:color-mix(in srgb,var(--kc) 28%,#fff);border-color:var(--kc);box-shadow:inset 0 0 0 1px var(--kc)}
+.pick button .kdot{width:10px;height:10px;margin-right:7px}
+.stcolfld .hint{margin-top:6px}
+.stwhat{display:flex;align-items:center;gap:12px;margin:0 0 2px}
+.stwhat .av.big{width:46px;height:46px;font-size:20px;cursor:default;pointer-events:none}
+.stwhat b{font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stwhat small{margin-left:auto;font-size:12.5px;color:var(--muted);font-weight:700}
+@media (hover:none),(pointer:coarse){.stcolfld .rlsw{grid-template-columns:repeat(auto-fill,38px)}}
