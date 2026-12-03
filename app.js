@@ -498,7 +498,7 @@ function rlItems(){var out=[];
  libDocs().forEach(function(d){var f=d.f||{};if(f.type==='file'){var mm=f.file||{},g2=libIsPdf(f)?'pdf':'img';
    out.push({k:'f',id:d.id,key:'f:'+d.id,title:f.title||mm.name||'File',name:mm.name||'',mime:mm.mime,size:mm.size,t:d.created||0,col:f.col||'',cat:f.cat||'',g:g2,badge:g2==='pdf'?'PDF':(rlExt(mm.name)||'IMG').toUpperCase(),fav:!!f.fav,tags:f.tags||[],notes:f.notes||'',color:rlColorKey(f.color),file:mm,doc:d});}
   else{var host=libHost(f.url),yv=ytVid(f.url);out.push({k:'l',id:d.id,key:'l:'+d.id,title:f.title||host||'Link',url:f.url,host:host,cover:f.cover||'',t:d.created||0,col:f.col||'',cat:f.cat||'',g:yv?'video':'link',badge:yv?'▶ VIDEO':'LINK',yt:yv,fav:!!f.fav,tags:f.tags||[],notes:f.notes||'',color:rlColorKey(f.color),doc:d});}});
- rlMarkDups(out);return out;}
+ rlMarkDups(out);rlInherit(out);return out;}
 /* v5: duplicates = same Drive md5Checksum when known, else same name + same size (>0); links = same address */
 function rlDupKey(i){if(i.k==='d'){if(i.raw&&i.raw.h)return 'h:'+i.raw.h;return i.size>0?'n:'+String(i.name).toLowerCase()+'|'+i.size:'';}
  if(i.k==='l'&&i.yt)return 'yt:'+i.yt;
@@ -509,12 +509,12 @@ function rlMarkDups(out){var g={};out.forEach(function(i){var k=rlDupKey(i);i.dk
 /* upload warning: same name + same size already in the library */
 function rlHaveAlready(f){var n=String(f.name).toLowerCase();return ((RL.data&&RL.data.files)||[]).filter(function(x){return String(x.n).toLowerCase()===n&&Number(x.s)===f.size;})[0]||null;}
 function rlColOf(it){return it.col&&rlFolders()[it.col]?it.col:'';}
-function rlMatch(it,q){if(!q)return true;var h=[it.title,it.name,it.url,it.notes,it.cat,(it.tags||[]).join(' '),RLT[it.g].l,it.badge,rlColName(it.col),it.host,it.color?rlColorName(it.color)+' '+RLCM[it.color].l:''].join(' ').toLowerCase();
+function rlMatch(it,q){if(!q)return true;var h=[it.title,it.name,it.url,it.notes,it.cat,(it.tags||[]).join(' '),RLT[it.g].l,it.badge,rlColName(it.col),it.host,it.ec?rlColorName(it.ec)+' '+RLCM[it.ec].l:''].join(' ').toLowerCase();
  return q.toLowerCase().split(/\s+/).filter(Boolean).every(function(w){return h.indexOf(w)>=0;});}
 function rlScope(all){var c=UI.rlCol||'';if(c==='fav')return all.filter(function(i){return i.fav;});if(c==='unsorted')return all.filter(function(i){return !rlColOf(i);});
  if(c&&rlFolders()[c]){var u=rlUnder(c);return all.filter(function(i){return u[i.col];});}return all;}
 function rlFiltered(){var all=rlItems(),a=rlScope(all),ty=UI.rlType||'',q=UI.libQ||'';
- var fc=UI.rlColor||'';a=a.filter(function(i){return (!ty||(ty==='dup'?i.dup:i.g===ty))&&(!fc||i.color===fc)&&rlMatch(i,q);});var s=UI.rlSort||'new';
+ var fc=UI.rlColor||'';a=a.filter(function(i){return (!ty||(ty==='dup'?i.dup:i.g===ty))&&(!fc||i.ec===fc)&&rlMatch(i,q);});var s=UI.rlSort||'new';
  a.sort(function(x,y){if(ty==='dup'&&x.dk!==y.dk)return x.dk<y.dk?-1:1;if(UI.libFav&&x.fav!==y.fav)return x.fav?-1:1;if(s==='az')return x.title.localeCompare(y.title,undefined,{numeric:true});if(s==='old')return x.t-y.t;return y.t-x.t||x.title.localeCompare(y.title);});return a;}
 function rlCount(){return rlItems().length;}
 
@@ -528,7 +528,7 @@ function libView(s){var c=UI.rlCol||'';if(c&&c!=='fav'&&c!=='unsorted'&&RL.data&
   '<span class="grow"></span>'+
   '<div class="tabs rlviews" role="group" aria-label="View">'+[['cards','Cards','grid'],['mood','Moodboard','mood'],['list','List','list']].map(function(x){return '<button class="'+(v===x[0]?'on':'')+'" data-rlview="'+x[0]+'" aria-pressed="'+(v===x[0])+'" title="'+x[1]+'">'+ic(x[2])+'<span>'+x[1]+'</span></button>';}).join('')+'</div></div>';
  h+='<div class="rlwrap"><aside class="rlside'+(UI.rlSide?' open':'')+'" aria-label="Collections">'+rlSideHtml()+'</aside><div class="rlmain">';
- h+='<div class="rltools"><button class="rlcolbtn" data-rlside="1" aria-expanded="'+(UI.rlSide?'true':'false')+'">'+ic('folder')+'<span>'+esc(rlScopeName())+'</span>'+ic('down')+'</button>'+
+ h+='<div class="rltools">'+rlScopeBtn()+
   '<label class="srch">'+ic('search')+'<input type="search" id="libq" placeholder="Search your library…" value="'+esc(UI.libQ||'')+'" autocomplete="off" aria-label="Search the library"></label>'+
   '<label class="rlsort"><span class="sr">Sort</span><select id="rlsort" aria-label="Sort">'+[['new','Newest'],['old','Oldest'],['az','A – Z']].map(function(o){return '<option value="'+o[0]+'"'+((UI.rlSort||'new')===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label></div>';
  h+='<div id="liblist">'+libRows()+'</div></div></div>';
@@ -545,7 +545,7 @@ function rlSideHtml(){var all=rlItems(),k=rlKids(),root=rlRoot(),c=UI.rlCol||'';
  var open2=UI.rlOpen2,cur=c&&c!=='fav'&&c!=='unsorted'?rlPath(c).map(function(p){return p.id;}):[];
  function branch(pid,depth){(k[pid]||[]).forEach(function(f){var kids=(k[f.id]||[]).length,isOpen=kids&&!!open2[f.id],on=c===f.id,inn=!on&&!isOpen&&cur.indexOf(f.id)>=0,nm=rlNice(f.n);
    h+='<div class="rln'+(on?' on':'')+(inn?' in':'')+'" style="--dep:'+depth+'" data-rlnode="'+f.id+'" data-rldrop="'+f.id+'">'+(kids?'<button class="rltw'+(isOpen?' open':'')+'" data-rltw="'+f.id+'" aria-expanded="'+(isOpen?'true':'false')+'" aria-label="'+(isOpen?'Hide':'Show')+' folders inside '+esc(nm)+'">'+ic('chev')+'</button>':'<i class="rltw0"></i>')+
-    '<button class="rlnb" data-rlcol="'+f.id+'" title="'+esc(nm)+'"'+(on?' aria-current="true"':'')+'><span class="rlfi">'+rlEmoji(f.n,depth)+'</span><span class="rlnm">'+esc(nm)+'</span><span class="rlct">'+(cnt[f.id]||0)+'</span></button></div>';
+    '<button class="rlnb" data-rlcol="'+f.id+'" title="'+esc(nm)+'"'+(on?' aria-current="true"':'')+'><span class="rlfi">'+rlFIcon(f,depth)+'</span><span class="rlnm">'+esc(nm)+'</span><span class="rlct">'+(cnt[f.id]||0)+'</span></button><button class="rlfmb" data-rlfcol="'+f.id+'" aria-label="Folder color for '+esc(nm)+'" title="Folder color"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>';
    if(isOpen)branch(f.id,depth+1);});}
  if(root)branch(root,0);else h+='<div class="rlnone">'+(RL.err?'Couldn’t reach Google Drive':'Loading collections…')+'</div>';
  h+='</div>'+(root?'<button class="rlnew" data-rlnewcol="1">'+ic('plus',2.4)+'New collection</button>':'');
@@ -557,12 +557,13 @@ function rlNav(id,icon,label,n,on){return '<div class="rln top'+(on?' on':'')+'"
 
 function libRows(){var c=UI.rlCol||'',F=rlFolders(),a=rlFiltered(),scope=rlScope(rlItems()),ty=UI.rlType||'';
  var h='<div class="rlhead"><div class="rlcrumb">';
- if(c&&F[c]){h+='<button class="lnk" data-rlcol="">All</button>';rlPath(c).forEach(function(p,i,arr){h+='<span class="sep">›</span>'+(i===arr.length-1?'<b>'+esc(rlNice(p.n))+'</b>':'<button class="lnk" data-rlcol="'+p.id+'">'+esc(rlNice(p.n))+'</button>');});
+ if(c&&F[c]){h+='<button class="lnk" data-rlcol="">All</button>';rlPath(c).forEach(function(p,i,arr){h+='<span class="sep">›</span>'+(i===arr.length-1?'<b class="rlcur">'+rlFIconId(p.id)+esc(rlNice(p.n))+'</b>':'<button class="lnk" data-rlcol="'+p.id+'">'+esc(rlNice(p.n))+'</button>');});
+  h+=rlFolderColorBtn(c);
   if(F[c].ren)h+='<button class="rlren" data-rlren="'+c+'" aria-label="Rename this collection" title="Rename">'+ic('pen')+'</button>';}
  else h+='<b>'+esc(rlScopeName())+'</b>';
  h+='<span class="rln2">'+a.length+(a.length===1?' item':' items')+'</span></div>';
  var kids=c&&F[c]?(rlKids()[c]||[]):[];
- if(kids.length)h+='<div class="rlsub">'+kids.map(function(f){return '<button class="rlsubc" data-rlcol="'+f.id+'" data-rldrop="'+f.id+'">'+ic('folder')+'<span>'+esc(rlNice(f.n))+'</span></button>';}).join('')+'</div>';
+ if(kids.length)h+='<div class="rlsub">'+kids.map(function(f){return '<button class="rlsubc'+(rlFolderEC(f.id).c?' hascol':'')+'" data-rlcol="'+f.id+'" data-rldrop="'+f.id+'"'+(rlFolderEC(f.id).c?' style="--lc:'+RLCM[rlFolderEC(f.id).c].c+'"':'')+'>'+rlFIcon(f,1)+'<span>'+esc(rlNice(f.n))+'</span></button>';}).join('')+'</div>';
  var types={},dupN=0;scope.forEach(function(i){types[i.g]=(types[i.g]||0)+1;if(i.dup)dupN++;});var tl=RLT_ORDER.filter(function(g){return types[g];});
  if(tl.length>1||ty||dupN)h+='<div class="chips rltypes"><button class="chip'+(!ty?' on':'')+'" data-rltype="">All types</button>'+tl.map(function(g){return '<button class="chip'+(ty===g?' on':'')+'" data-rltype="'+g+'" style="--tc:'+RLT[g].c+';--td:'+RLT[g].d+'"><i class="tdot"></i>'+esc(RLT[g].l)+' · '+types[g]+'</button>';}).join('')+
   (dupN||ty==='dup'?'<button class="chip rldupchip'+(ty==='dup'?' on':'')+'" data-rltype="dup" title="Items that look like the same file twice"><i class="tdot"></i>Duplicates · '+dupN+'</button>':'')+'<button class="chip'+(UI.libFav?' on':'')+'" data-libfav="1" aria-pressed="'+(UI.libFav?'true':'false')+'">★ Favorites first</button></div>';
@@ -589,8 +590,8 @@ function rlCard(i,v){var t=RLT[i.g],col=rlColOf(i)?rlColName(i.col):(i.cat||''),
  var del='<button class="rldelb" data-rldel="'+esc(i.key)+'" aria-label="Delete '+esc(i.title)+'" title="Delete">'+ic('trash')+'</button>'+'<button class="rlmenub" data-rlmenu="'+esc(i.key)+'" aria-label="More for '+esc(i.title)+'" aria-haspopup="menu" aria-expanded="false" title="Use this week, move, print…"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>',sel=RL.sel[i.key]?' sel':'',selm=RL.sel[i.key]?'<span class="rlselm" aria-hidden="true">'+ic('check',3)+'</span>':'';
  var tags=(i.tags||[]).slice(0,4).map(function(x){return '<span class="rltag">#'+esc(x)+'</span>';}).join('');
  var meta=[col,i.k==='l'?i.host:(i.size?libSize(i.size):'')].filter(Boolean);
- if(v==='list')return '<div class="rlc rlrow'+sel+(i.color?' hascol':'')+'" draggable="'+(rlCoarse()?'false':'true')+'" data-rlopen="'+esc(i.key)+'" role="button" tabindex="0"'+(sel?' aria-selected="true"':'')+rlColorAttr(i)+'><span class="rlcv">'+rlCover(i,v)+selm+'</span><span class="rlb"><b class="rlt">'+rlColorDot(i)+esc(i.title)+'</b><span class="rlm">'+badge+meta.map(function(m){return '<span>'+esc(m)+'</span>';}).join('<i>·</i>')+'</span>'+(tags?'<span class="rltags">'+tags+'</span>':'')+'</span>'+star+del+'</div>';
- return '<div class="rlc'+sel+(i.color?' hascol':'')+'" draggable="'+(rlCoarse()?'false':'true')+'" data-rlopen="'+esc(i.key)+'" role="button" tabindex="0"'+(sel?' aria-selected="true"':'')+' style="--tc:'+t.c+';--td:'+t.d+(i.color?';--lc:'+RLCM[i.color].c:'')+'"><span class="rlcv">'+rlCover(i,v)+star+del+selm+'</span><span class="rlb"><b class="rlt">'+rlColorDot(i)+esc(i.title)+'</b>'+
+ if(v==='list')return '<div class="rlc rlrow'+sel+(i.ec?' hascol'+(i.color?'':' inhcol'):'')+'" draggable="'+(rlCoarse()?'false':'true')+'" data-rlopen="'+esc(i.key)+'" role="button" tabindex="0"'+(sel?' aria-selected="true"':'')+rlColorAttr(i)+'><span class="rlcv">'+rlCover(i,v)+selm+'</span><span class="rlb"><b class="rlt">'+rlColorDot(i)+esc(i.title)+'</b><span class="rlm">'+badge+meta.map(function(m){return '<span>'+esc(m)+'</span>';}).join('<i>·</i>')+'</span>'+(tags?'<span class="rltags">'+tags+'</span>':'')+'</span>'+star+del+'</div>';
+ return '<div class="rlc'+sel+(i.ec?' hascol'+(i.color?'':' inhcol'):'')+'" draggable="'+(rlCoarse()?'false':'true')+'" data-rlopen="'+esc(i.key)+'" role="button" tabindex="0"'+(sel?' aria-selected="true"':'')+' style="--tc:'+t.c+';--td:'+t.d+(i.ec?';--lc:'+RLCM[i.ec].c:'')+'"><span class="rlcv">'+rlCover(i,v)+star+del+selm+'</span><span class="rlb"><b class="rlt">'+rlColorDot(i)+esc(i.title)+'</b>'+
   (v==='mood'?'':(i.notes?'<span class="rlx">'+esc(first(i.notes,90))+'</span>':''))+(tags&&v!=='mood'?'<span class="rltags">'+tags+'</span>':'')+
   '<span class="rlm">'+badge+(meta.length?'<span class="rlmc">'+esc(meta.join(' · '))+'</span>':'')+'</span></span></div>';}
 function libRefreshList(){var el=$('#liblist');if(el){el.innerHTML=libRows();libThumbs();}}
@@ -636,7 +637,7 @@ function rlOpen(key){var i=rlFind(key);if(!i){toast('That item was removed');ret
  if(i.k==='f')return libOpen(i.id);
  var t=RLT[i.g],col=rlColOf(i),path=col?rlPath(col).map(function(p){return rlNice(p.n);}).join(' › '):(i.cat||'');
  var big=i.k==='d'?(RL.th64[i.id]&&!i.th?'<img alt="" src="'+RL.th64[i.id]+'">':i.th&&!RL.thBad[i.id]?'<img alt="" src="'+esc(String(i.th).replace(/=s\d+$/,'=s1000'))+'" data-rlth="'+i.id+'">':rlIconTile(i.g,i.badge)):rlCover(i);
- var info='<div class="rlinfo"><span class="rlbadge" style="--tc:'+t.c+';--td:'+t.d+'">'+esc(i.badge)+'</span>'+(path?'<span>'+ic('folder')+esc(path)+'</span>':'')+(i.size?'<span>'+libSize(i.size)+'</span>':'')+(i.k==='l'?'<span>'+esc(i.host)+'</span>':'')+(i.color?'<span class="rlinfoc">'+rlColorDot(i)+esc(rlColorName(i.color))+'</span>':'')+'</div>';
+ var info='<div class="rlinfo"><span class="rlbadge" style="--tc:'+t.c+';--td:'+t.d+'">'+esc(i.badge)+'</span>'+(path?'<span>'+ic('folder')+esc(path)+'</span>':'')+(i.size?'<span>'+libSize(i.size)+'</span>':'')+(i.k==='l'?'<span>'+esc(i.host)+'</span>':'')+(i.ec?'<span class="rlinfoc">'+rlColorDot(i)+esc(rlColorName(i.ec))+(i.color?'':' <em>(from '+esc(rlColName(i.ecf))+' folder)</em>')+'</span>':'')+'</div>';
  var tags=(i.tags||[]).map(function(x){return '<span class="rltag">#'+esc(x)+'</span>';}).join('');
  if(i.yt)big='<div class="rlyt" data-ytv="'+esc(i.yt)+'"><iframe src="'+ytEmbed(i.yt)+'" title="'+esc(i.title)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
  var body='<div class="rlprev'+(i.yt?' ytp':i.g==='img'||i.g==='video'?' pic':'')+'" style="--tc:'+t.c+'">'+big+'</div>'+info+(tags?'<div class="rltags">'+tags+'</div>':'')+(i.notes?'<p class="rlnotes">'+esc(i.notes)+'</p>':'');
@@ -768,7 +769,7 @@ function libForm(id,preset){preset=preset||{};if(preset.type==='file'&&!id)retur
  if(!doc&&window.innerWidth>700)setTimeout(function(){var e=$('#l_url');if(e)e.focus();},60);}
 function libReadForm(){var f=FORM.f;f.title=$('#l_title').value.trim();if($('#l_url'))f.url=$('#l_url').value.trim();var c=$('#rlcol');if(c)f.col=c.value;
  f.tags=$('#l_tags').value.split(',').map(function(x){return x.trim().replace(/^#/,'');}).filter(Boolean).slice(0,12);f.notes=$('#l_notes').value;f.color=rlColorKey(f.color);if(!f.color)delete f.color;return f;}
-function libSave(){var m=FORM&&FORM.mode;if(m==='upload')return rlUploadGo();if(m==='dedit')return rlEditSave();if(m==='newcol')return rlNewColSave();if(m==='rencol')return rlRenColSave();if(m==='colnames')return rlColorNamesSave();if(m==='color')return;
+function libSave(){var m=FORM&&FORM.mode;if(m==='upload')return rlUploadGo();if(m==='dedit')return rlEditSave();if(m==='newcol')return rlNewColSave();if(m==='rencol')return rlRenColSave();if(m==='colnames')return rlColorNamesSave();if(m==='color'||m==='fcolor')return;
  var f=libReadForm();$$('.fld.err',$('#sheet')).forEach(function(e){e.classList.remove('err');});
  if(f.type!=='file'){var u=libNormUrl(f.url);if(!u){var e=$('[data-f="url"]',$('#sheet'));if(e)e.classList.add('err');toast('Please add the website address (like abcya.com)');return;}
   var yp=ytParse(u);if(!FORM.doc&&yp&&yp.list&&!yp.mix){var col0=f.col||'',tg0=f.tags||[];if(yp.v)return ytChoose(yp,u,col0,tg0);return ytImport(yp.list,col0,tg0);}
@@ -818,7 +819,7 @@ function rlToggleFav(key){var i=rlFind(key);if(!i)return;var on=!i.fav;
  if(i.k==='d')rlSetMeta(i.id,{fav:on});else{var d=JSON.parse(JSON.stringify(DB[i.id]));d.f.fav=on;save(d,true);}
  $$('[data-rlstar="'+key+'"]').forEach(function(b){b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'Remove from favorites':'Add to favorites');});
  var sd=$('.rlside');if(sd)sd.innerHTML=rlSideHtml();if((UI.rlCol==='fav'||UI.libFav)&&!$('#sheet.on'))libRefreshList();toast(on?'Added to favorites ★':'Removed from favorites');}
-function libClick(e,t){var el;if(v7Click(e,t))return true;if(v11Click(e,t))return true;
+function libClick(e,t){var el;if(v12Click(e,t))return true;if(v7Click(e,t))return true;if(v11Click(e,t))return true;
  if((el=t.closest('[data-rlstar]'))){e.stopPropagation();e.preventDefault();rlToggleFav(el.getAttribute('data-rlstar'));return true;}
  if((el=t.closest('[data-rldel]'))){e.stopPropagation();e.preventDefault();rlAskDelete(el.getAttribute('data-rldel'));return true;}
  if((el=t.closest('[data-rlqx]'))){if(FORM&&FORM.files&&!FORM.busy){FORM.files.splice(+el.getAttribute('data-rlqx'),1);rlQueueHtml();}return true;}
@@ -951,7 +952,7 @@ function wkRemove(id){var d=DB[id];if(!d)return;var copy=JSON.parse(JSON.stringi
 function rlMoveSheet(keys){keys=[].concat(keys).filter(function(k){return rlFind(k);});if(!keys.length){toast('That item was removed');return;}if(!RL.data){toast('Still loading your Drive folders — one moment');rlLoad(true);return;}
  if(FORM)closeSheet();rlMenuClose();var i=rlFind(keys[0]),cur=keys.length===1?rlColOf(i):'',k=rlKids(),root=rlRoot(),h='';
  FORM={s:SM.lib,lib:1,mode:'move',keys:keys,f:{}};
- (function walk(pid,dep){(k[pid]||[]).forEach(function(f){var here=f.id===cur;h+='<button class="mvf'+(here?' here':'')+'" style="--dep:'+dep+'" data-mvto="'+f.id+'"'+(here?' disabled':'')+'><span class="rlfi">'+rlEmoji(f.n,dep)+'</span><span class="mvn">'+esc(rlNice(f.n))+'</span>'+(here?'<em>here now</em>':'')+'</button>';walk(f.id,dep+1);});})(root,0);
+ (function walk(pid,dep){(k[pid]||[]).forEach(function(f){var here=f.id===cur;h+='<button class="mvf'+(here?' here':'')+'" style="--dep:'+dep+'" data-mvto="'+f.id+'"'+(here?' disabled':'')+'><span class="rlfi">'+rlFIcon(f,dep)+'</span><span class="mvn">'+esc(rlNice(f.n))+'</span>'+(here?'<em>here now</em>':'')+'</button>';walk(f.id,dep+1);});})(root,0);
  var body='<div class="wkwhat"><span class="wth">'+rlMini(i)+'</span><b>'+esc(keys.length>1?keys.length+' resources':i.title)+'</b></div><div class="wkh">Move to…</div><div class="mvtree">'+h+'</div>';
  rlSheet('Move to…',body,'<span class="grow"></span><button class="btn" data-act="close">Cancel</button>');}
 function rlMoveTo(keys,to,quiet){var F=rlFolders();if(!F[to])return Promise.resolve();var moved=[],fail=0,skip=0;
@@ -1042,7 +1043,7 @@ function rlCoarse(){try{return matchMedia('(hover:none) and (pointer:coarse)').m
 function rlSideVisible(){var s=$('.rlside');return !!(s&&s.offsetParent!==null&&getComputedStyle(s).display!=='none'&&s.getBoundingClientRect().width>0);}
 function rlTrayHtml(keys){var k=rlKids(),root=rlRoot(),items=keys.map(rlFind).filter(Boolean),cols={},h='';items.forEach(function(i){cols[rlColOf(i)]=1;});
  var cur=Object.keys(cols).length===1?Object.keys(cols)[0]:'';
- (function walk(pid,dep){(k[pid]||[]).forEach(function(f){var here=f.id===cur;h+='<div class="rltrf'+(here?' here':'')+'" style="--dep:'+dep+'"'+(here?'':' data-rldrop="'+f.id+'" role="button" tabindex="0"')+'><span class="rlfi">'+rlEmoji(f.n,dep)+'</span><span class="mvn">'+esc(rlNice(f.n))+'</span>'+(here?'<em>here now</em>':'')+'</div>';walk(f.id,dep+1);});})(root,0);
+ (function walk(pid,dep){(k[pid]||[]).forEach(function(f){var here=f.id===cur;h+='<div class="rltrf'+(here?' here':'')+'" style="--dep:'+dep+'"'+(here?'':' data-rldrop="'+f.id+'" role="button" tabindex="0"')+'><span class="rlfi">'+rlFIcon(f,dep)+'</span><span class="mvn">'+esc(rlNice(f.n))+'</span>'+(here?'<em>here now</em>':'')+'</div>';walk(f.id,dep+1);});})(root,0);
  var i=items[0];
  return '<div class="rltrh"><span class="wth">'+rlMini(i)+'</span><span class="rltrt"><b>Drop into…</b><small>'+esc(items.length>1?items.length+' resources':(i?i.title:''))+'</small></span><button class="btn" data-rltraycancel="1">Cancel</button></div><div class="rltrl">'+h+'</div>';}
 function rlTrayOpen(keys){rlTrayClose(true);if(!RL.data)return null;var t=document.createElement('div');t.id='rltray';t.className='rltray';t.setAttribute('role','dialog');t.setAttribute('aria-label','Drop into a folder');t.setAttribute('style',vars(SM.lib));
@@ -1107,7 +1108,7 @@ function rlMenu(key,btn){var open=$('#rlmenu');var was=open&&open.getAttribute('
  var pr=rlPrintable(i),m=document.createElement('div');m.id='rlmenu';m.className='rlmenu';m.setAttribute('role','menu');m.setAttribute('data-k',key);m.setAttribute('style',vars(SM.lib));
  m.innerHTML='<button role="menuitem" data-rlweek="'+esc(key)+'">'+ic('cal')+'Use this week</button>'+
   '<button role="menuitem" data-rlmove="'+esc(key)+'">'+ic('folder')+'Move to…</button>'+
-  '<div class="rlmcol"><span class="rlmh">Color label'+(i.color?' · <b>'+esc(rlColorName(i.color))+'</b>':'')+'</span>'+rlSwatches(i.color,'data-rlcolmenu','menuitemradio')+'</div>'+
+  '<div class="rlmcol"><span class="rlmh">Color label'+(i.color?' · <b>'+esc(rlColorName(i.color))+'</b>':i.ec?' · <b>'+esc(rlColorName(i.ec))+'</b> from folder':'')+'</span>'+rlSwatches(i.color,'data-rlcolmenu','menuitemradio')+'</div>'+
   (pr?'<button role="menuitem" data-rlprint="'+esc(key)+'">'+ic('print')+'Print</button>':'')+
   '<button role="menuitem" data-rledit="'+esc(key)+'">'+ic('pen')+'Edit</button>'+
   '<button role="menuitem" data-rlselstart="'+esc(key)+'">'+ic('check',2.4)+'Select more</button>'+
@@ -1331,8 +1332,8 @@ function rlColorKey(v){v=String(v||'');return RLCM[v]?v:'';}
 function rlColorNames(){var d=DB.prek_rlcolors;return d&&!d.hidden&&d.f&&d.f.names||{};}
 function rlColorName(k){var n=String(rlColorNames()[k]||'').trim();return n||(RLCM[k]?RLCM[k].l:'');}
 function rlColorNamed(k){return !!String(rlColorNames()[k]||'').trim();}
-function rlColorAttr(i){if(!i.color)return '';return ' style="--lc:'+RLCM[i.color].c+'"';}
-function rlColorDot(i,cls){if(!i.color)return '';var n=rlColorName(i.color);return '<i class="rlcd'+(cls?' '+cls:'')+'" style="--lc:'+RLCM[i.color].c+'" role="img" aria-label="Color label: '+esc(n)+'" title="'+esc(n)+'"></i>';}
+function rlColorAttr(i){if(!i.ec)return '';return ' style="--lc:'+RLCM[i.ec].c+'"';}
+function rlColorDot(i,cls){if(!i.ec)return '';var inh=!i.color,n=rlColorName(i.ec)+(inh&&i.ecf?' · from '+rlColName(i.ecf)+' folder':'');return '<i class="rlcd'+(inh?' inh':'')+(cls?' '+cls:'')+'" style="--lc:'+RLCM[i.ec].c+'" role="img" aria-label="Color label: '+esc(n)+'" title="'+esc(n)+'"></i>';}
 /* the swatch row (menu, edit sheet, color sheet) */
 function rlSwatches(cur,attr,role){cur=rlColorKey(cur);
  return '<div class="rlsw" role="group" aria-label="Color label">'+RLC.map(function(x){var on=cur===x.k,n=rlColorName(x.k);
@@ -1363,7 +1364,7 @@ function rlColorNamesSave(){var names={};$$('[data-rlcn]').forEach(function(e){v
  var id='prek_rlcolors',d=DB[id]?JSON.parse(JSON.stringify(DB[id])):{id:id,sec:'rlcolors',f:{}};d.f=d.f||{};d.f.names=names;delete d.hidden;
  closeSheet();save(d,true);render();toast('Color names saved ✓');}
 /* filter row under the type chips */
-function rlColorChips(scope){var cnt={},any=0,fc=UI.rlColor||'';scope.forEach(function(i){if(i.color){cnt[i.color]=(cnt[i.color]||0)+1;any++;}});
+function rlColorChips(scope){var cnt={},any=0,fc=UI.rlColor||'';scope.forEach(function(i){if(i.ec){cnt[i.ec]=(cnt[i.ec]||0)+1;any++;}});
  if(!any&&!fc)return '';
  return '<div class="chips rlcolchips" role="group" aria-label="Show one color"><span class="rlcolh">Colors</span>'+RLC.filter(function(x){return cnt[x.k]||fc===x.k;}).map(function(x){var on=fc===x.k;
    return '<button class="chip rlcchip'+(on?' on':'')+'" data-rlcolf="'+x.k+'" aria-pressed="'+on+'" title="'+(on?'Show all colors':'Show only '+esc(rlColorName(x.k)))+'" style="--lc:'+x.c+'"><i class="rlcd"></i>'+esc(rlColorName(x.k))+' · '+(cnt[x.k]||0)+'</button>';}).join('')+
@@ -1377,6 +1378,60 @@ function v11Click(e,t){var el;
  if((el=t.closest('[data-rlcolnames]'))){e.preventDefault();rlColorNamesSheet();return true;}
  if((el=t.closest('[data-rlcolf]'))){var c=el.getAttribute('data-rlcolf');UI.rlColor=UI.rlColor===c?'':c;UI.rlMore=0;saveUI();libRefreshList();return true;}
  return false;}
+
+/* ---------- v12: folder colors ----------
+   She can color a Drive folder (Pre-K, Cricut, Planner, any subfolder) with the same 10 colors as v11 file labels.
+   Stored in ONE doc "prek_rlfolders" {sec:'rlfolders', f:{c:{<driveFolderId>:'pink'}}} (kind prek via save(), no top-level remind) so it syncs phone ↔ Mac.
+   Inheritance: a subfolder without its own color uses its nearest colored parent; a file without its own v11 color uses its folder's color.
+   item.color = the file's OWN color (v11, unchanged); item.ec = effective color (own, else folder's); item.ecf = folder the inherited color comes from.
+   Own color = solid dot; inherited = ring dot (same color stripe). Colored folders show a tinted folder icon (solid = own, light = inherited). */
+var RLF={hold:null,eat:0};
+function rlFolderMap(){var d=DB.prek_rlfolders;return d&&!d.hidden&&d.f&&d.f.c||{};}
+function rlFolderOwn(id){return rlColorKey(rlFolderMap()[id]);}
+/* {color, from} for a folder: its own color, else the nearest colored parent's */
+function rlFolderEC(id){var F=rlFolders(),m=rlFolderMap(),g=0,x=id;while(x&&F[x]&&g++<30){var c=rlColorKey(m[x]);if(c)return {c:c,from:x,own:x===id};x=F[x].p;}return {c:'',from:'',own:false};}
+function rlInherit(out){var memo={};out.forEach(function(i){i.ecf='';if(i.color){i.ec=i.color;return;}var col=rlColOf(i);if(!col){i.ec='';return;}
+ var e=memo[col]||(memo[col]=rlFolderEC(col));i.ec=e.c;i.ecf=e.c?e.from:'';});}
+var RLF_SVG='<path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.6l2 2.2h8.4A1.5 1.5 0 0 1 21 9.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/>';
+/* folder icon: tinted when the folder has a color (own or inherited), else the old emoji / outline icon */
+function rlFIcon(f,depth){var e=rlFolderEC(f.id);if(!e.c)return rlEmoji(f.n,depth);var n=rlColorName(e.c);
+ return '<svg class="rlfc'+(e.own?'':' inh')+'" style="--lc:'+RLCM[e.c].c+'" viewBox="0 0 24 24" role="img" aria-label="'+esc(n)+(e.own?'':' (from '+esc(rlColName(e.from))+')')+'"><title>'+esc(n)+(e.own?'':' · from '+esc(rlColName(e.from)))+'</title>'+RLF_SVG+'</svg>';}
+function rlFIconId(id){var F=rlFolders();return F[id]?rlFIcon(F[id],rlPath(id).length-1):ic('folder');}
+function rlFolderColorBtn(id){var e=rlFolderEC(id),nm=rlColName(id);
+ return '<button class="rlren rlfcolb" data-rlfcol="'+id+'" aria-label="Folder color for '+esc(nm)+(e.c?' (now '+esc(rlColorName(e.c))+')':'')+'" title="Folder color">'+(e.c?'<i class="rlcd'+(e.own?'':' inh')+'" style="--lc:'+RLCM[e.c].c+'"></i>':'<i class="rlcwheel" aria-hidden="true"></i>')+'</button>';}
+/* the sheet: pick a color for a folder */
+function rlFolderSheet(id){var F=rlFolders()[id];if(!F){toast('That folder isn’t in your library any more');return;}if(FORM)closeSheet();rlMenuClose();
+ var own=rlFolderOwn(id),par=F.p?rlFolderEC(F.p):{c:''},nm=rlNice(F.n),kids=(rlKids()[id]||[]).length;
+ FORM={s:SM.lib,lib:1,mode:'fcolor',id:id,f:{}};
+ var path=rlPath(id).map(function(p){return rlNice(p.n);}).join(' › ');
+ var body='<div class="wkwhat rlfwhat"><span class="rlfbig">'+rlFIcon(F,rlPath(id).length-1)+'</span><b>'+esc(nm)+(path!==nm?'<small>'+esc(path)+'</small>':'')+'</b></div>'+
+  '<div class="wkh">Folder color</div><div class="rlcolpick">'+RLC.map(function(x){var on=own===x.k;return '<button type="button" class="rlcp'+(on?' on':'')+'" data-rlfcolset="'+x.k+'" aria-pressed="'+on+'"><i style="--lc:'+x.c+'">'+(on?ic('check',3.2):'')+'</i><span>'+esc(rlColorName(x.k))+'</span></button>';}).join('')+
+  '<button type="button" class="rlcp none'+(!own?' on':'')+'" data-rlfcolset="" aria-pressed="'+(!own)+'"><i></i><span>No color</span></button></div>'+
+  '<p class="hint">Files'+(kids?' and folders':'')+' inside show this color too, unless one has its own color.'+(par.c?' With “No color”, this folder uses '+esc(rlColName(par.from))+'’s color ('+esc(rlColorName(par.c))+').':'')+' <button type="button" class="lnk" data-rlcolnames="1">Name your colors</button></p>';
+ rlSheet('Folder color',body,'<span class="grow"></span><button class="btn" data-act="close">Cancel</button>');}
+function rlFolderSet(id,col){var d=DB.prek_rlfolders?JSON.parse(JSON.stringify(DB.prek_rlfolders)):{id:'prek_rlfolders',sec:'rlfolders',f:{}};
+ d.f=d.f||{};d.f.c=d.f.c||{};if(col)d.f.c[id]=col;else delete d.f.c[id];delete d.hidden;save(d,true);}
+function rlFolderRefresh(){if(route().sec!=='lib')return;if($('#sheet.on'))return;libRefreshList();var sd=$('.rlside');if(sd)sd.innerHTML=rlSideHtml();var cb=$('.rlcolbtn');if(cb)cb.outerHTML=rlScopeBtn();}
+function rlFolderApply(id,col,quiet){col=rlColorKey(col);var F=rlFolders()[id];if(!F)return;var was=rlFolderOwn(id);if(FORM&&FORM.mode==='fcolor')closeSheet();
+ rlFolderSet(id,col);rlFolderRefresh();if(quiet)return;var nm=rlNice(F.n);
+ toast(col?nm+' → '+rlColorName(col)+' ✓':'Color taken off '+nm,function(){rlFolderSet(id,was);rlFolderRefresh();toast('Folder color put back');});}
+/* the phone "folder picker" button (opens the folder tree) */
+function rlScopeBtn(){var c=UI.rlCol||'',icon=c&&rlFolders()[c]?rlFIconId(c):ic('folder');
+ return '<button class="rlcolbtn" data-rlside="1" aria-expanded="'+(UI.rlSide?'true':'false')+'">'+icon+'<span>'+esc(rlScopeName())+'</span>'+ic('down')+'</button>';}
+function v12Click(e,t){var el;
+ if((el=t.closest('[data-rlfcol]'))){e.preventDefault();e.stopPropagation();rlFolderSheet(el.getAttribute('data-rlfcol'));return true;}
+ if((el=t.closest('[data-rlfcolset]'))){e.preventDefault();if(FORM&&FORM.mode==='fcolor')rlFolderApply(FORM.id,el.getAttribute('data-rlfcolset'));return true;}
+ return false;}
+/* press-and-hold (touch/pen) or right-click on a folder row / folder chip -> folder color sheet */
+function rlFolderOf(t){var r=t&&t.closest&&t.closest('.rlside .rln[data-rlnode], .rlsubc[data-rlcol]');if(!r)return '';return r.getAttribute('data-rlnode')||r.getAttribute('data-rlcol')||'';}
+document.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'||document.body.classList.contains('rlmoving')||(typeof RLT8!=='undefined'&&RLT8.on))return;
+ if(e.target.closest('[data-rltw],[data-rlfcol]'))return;var id=rlFolderOf(e.target);if(!id)return;
+ RLF.hold={x:e.clientX,y:e.clientY,id:id,t:setTimeout(function(){var h=RLF.hold;RLF.hold=null;if(!h)return;if(navigator.vibrate)try{navigator.vibrate(15);}catch(x){}RLF.held=Date.now();RLF.eat=Date.now()+60000;rlFolderSheet(h.id);},500)};},true);
+document.addEventListener('pointermove',function(e){var h=RLF.hold;if(h&&Math.abs(e.clientX-h.x)+Math.abs(e.clientY-h.y)>8){clearTimeout(h.t);RLF.hold=null;}},true);
+['pointerup','pointercancel'].forEach(function(n){document.addEventListener(n,function(){if(RLF.hold){clearTimeout(RLF.hold.t);RLF.hold=null;}if(RLF.eat>Date.now()+1000)RLF.eat=Date.now();},true);});
+/* the click that follows a hold (finger lifting) must not open the folder or tap a color in the sheet that just opened under it */
+document.addEventListener('click',function(e){if(RLF.eat&&Date.now()-RLF.eat<700){RLF.eat=0;e.preventDefault();e.stopPropagation();}},true);
+document.addEventListener('contextmenu',function(e){var id=rlFolderOf(e.target);if(!id)return;e.preventDefault();if(RLF.held&&Date.now()-RLF.held<1500)return;rlFolderSheet(id);});
 
 /* ---------- toast ---------- */
 var _tt=null;function toast(msg,undo){var t=$('#toast');t.innerHTML='<span>'+esc(msg)+'</span>'+(undo?'<button>Undo</button>':'');t.classList.add('on');clearTimeout(_tt);
@@ -1421,5 +1476,5 @@ window.addEventListener('pagehide',function(){if(_tNote)noteSave();});
 /* ---------- boot ---------- */
 render();if(K)load();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
-window.PREK={rlc:RLC,rlColorApply:rlColorApply,bh:BH,bhFind:bhFind,bhTodayTotal:bhTodayTotal,lib:LIB,rl:RL,DB:function(){return DB;},OUT:function(){return OUT;},load:load,flush:flush,save:save,removeDoc:removeDoc};
+window.PREK={rlFolderApply:rlFolderApply,rlFolderEC:rlFolderEC,rlc:RLC,rlColorApply:rlColorApply,bh:BH,bhFind:bhFind,bhTodayTotal:bhTodayTotal,lib:LIB,rl:RL,DB:function(){return DB;},OUT:function(){return OUT;},load:load,flush:flush,save:save,removeDoc:removeDoc};
 })();
