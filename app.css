@@ -833,3 +833,45 @@ button.av:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--d) 18%,transparent)
 .stwhat b{font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stwhat small{margin-left:auto;font-size:12.5px;color:var(--muted);font-weight:700}
 @media (hover:none),(pointer:coarse){.stcolfld .rlsw{grid-template-columns:repeat(auto-fill,38px)}}
+
+/* v14: school Google Calendar (read-only) */
+.scbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-2px 0 2px}
+.scbar .hint{margin:0}
+.chip.scchip{display:inline-flex;align-items:center;gap:6px}
+.chip.scchip svg,.sctag svg,.scc svg,.scdot svg,.scbig svg{width:13px;height:13px;flex:0 0 auto}
+.chip.scchip.on{background:#FCE0D6;border-color:#B4502F;color:#5A2414}
+.month .day .ev.sce{background:#FCE0D6;box-shadow:inset 3px 0 0 #B4502F;color:#4A1E10}
+.month .day .ev.sce.ad{background:#F9CDBE}
+.month .day .dots i.scd{background:#B4502F;border-radius:2px;transform:rotate(45deg)}
+.row.scrow{background:#FFF4EF;border-color:#E9B9A6}
+.row.scrow .scdot{flex:0 0 24px;width:24px;height:24px;border-radius:50%;background:#FCE0D6;border:1.5px solid #B4502F;display:flex;align-items:center;justify-content:center;color:#7A2E16}
+.row.scrow .scdot svg{width:13px;height:13px}
+.tag.sctag{display:inline-flex;align-items:center;gap:4px;background:#FCE0D6!important;color:#5A2414!important;border:1px solid #D99A84}
+.tag.sctag svg{width:11px;height:11px}
+.scchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.scc{display:inline-flex;align-items:center;gap:5px;max-width:100%;border:1px solid #D99A84;background:#FFF1EB;color:#4A1E10;border-radius:999px;padding:3px 10px 3px 7px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;min-height:26px}
+.scc.ad{background:#FCE0D6}
+.scc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.upnext{grid-column:1/-1;background:#fff;border:1.5px solid #CFCADF;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.upnext .uph{display:flex;align-items:baseline;gap:10px}
+.upnext .uph b{flex:1;font-family:Lora,Georgia,serif;font-size:17px}
+.upnext .uplink{font-size:13px;font-weight:700;color:var(--d);text-decoration:none;white-space:nowrap}
+.upnext .grp{margin:0 2px}
+.upcols{display:flex;flex-direction:column;gap:8px}
+.upc{min-width:0;display:flex;flex-direction:column;gap:6px}
+@media (min-width:901px){.upcols{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.upc .hint{margin-top:2px}}
+.scinfo{display:flex;flex-direction:column;gap:12px}
+.scbig{display:flex;gap:9px;align-items:flex-start;background:#FFF1EB;border:1px solid #E9B9A6;border-radius:9px;padding:9px 11px;font-size:13.5px;color:#4A1E10}
+.scbig svg{width:16px;height:16px;margin-top:1px}
+.scline{display:grid;grid-template-columns:70px 1fr;gap:8px;font-size:14.5px}
+.scline b{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--d);padding-top:2px}
+.scnote{white-space:pre-wrap;overflow-wrap:anywhere}
+.upnl{display:flex;flex-direction:column;gap:5px}
+.upi{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:var(--ink);background:#F6F3FD;border:1px solid #DCD5EF;border-left:4px solid #8A7BC4;border-radius:8px;padding:7px 10px;cursor:pointer;min-height:40px}
+.upi.sc{background:#FFF4EF;border-color:#EDC6B7;border-left-color:#B4502F}
+.upi .upw{flex:0 0 64px;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+.upi .upt{flex:1;min-width:0;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.upi .upt em{font-style:normal;font-weight:400;color:var(--muted);font-size:12.5px}
+.upi .upb{flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#7A2E16;background:#FCE0D6;border:1px solid #D99A84;border-radius:999px;padding:1px 7px}
+.upi .upb svg{width:11px;height:11px}
+@media (max-width:700px){.sctl{display:none}.upi .upw{flex-basis:54px;font-size:11.5px}.upi .upt{font-size:13.5px}.upnext{padding:10px 11px}.upnext .uph b{font-size:15.5px}.scc{font-size:11.5px}}
